@@ -52,9 +52,11 @@ via `ureq`), triggered by the Models page or `memoria models download`.
 - Crates with no release profile: panic = abort, strip symbols, thin LTO.
 
 ## Known limitations
-- The Linux injection path relies on the `wtype` and `wl-clipboard` executables;
-  the Nix wrapper pins both on PATH. A malicious replacement of those binaries
-  on PATH is outside the threat model (same as any user-session tool).
+- The Linux injection path first uses the in-process Wayland virtual keyboard
+  (`zwp_virtual_keyboard_manager_v1`); `wtype` is only a fallback, and
+  `wl-clipboard` handles the clipboard. The Nix wrapper pins both executables on
+  PATH. A malicious replacement of those binaries on PATH is outside the threat
+  model (same as any user-session tool).
 - Model files are trusted data after SHA-256 verification; the ONNX runtime and
   whisper.cpp process them in-process without a sandbox. `onnxruntime` is
   dynamically linked on Nix (1.27.1 at pin).

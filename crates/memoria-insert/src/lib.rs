@@ -12,6 +12,10 @@ pub mod plan;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "linux")]
+mod native_wayland;
+#[cfg(target_os = "linux")]
+mod virtual_keyboard;
 
 use memoria_core::config::InsertionConfig;
 use memoria_core::state::WindowRef;

@@ -31,10 +31,12 @@ hotkey (niri bind / macOS global) ──► IPC (unix socket) ──► EngineHa
   names are resolved to PipeWire node ids via `pactl`, and the input level is
   computed in the reader thread for the HUD meter. Auto-stop after silence is a
   watcher thread that only fires after speech above the VAD threshold.
-- **Insertion (Linux)** is planned in pure code and executed with `wtype` +
-  `wl-clipboard`. Terminals are clipboard-only in automatic mode because live
-  tests showed ghostty/kitty/alacritty ignore synthetic keyboard events from
-  wtype on niri; Chromium/Electron paste via Ctrl+V; other apps type directly.
+- **Insertion (Linux)** is planned in pure code and executed with an in-process
+  `zwp_virtual_keyboard_manager_v1` injector (vendored protocol XML, memfd
+  keymap, batched key events; wtype fallback) plus `wl-clipboard`. Terminals are
+  clipboard-only in automatic mode because live tests showed
+  ghostty/kitty/alacritty ignore synthetic keyboard events on niri;
+  Chromium/Electron paste via Ctrl+V; other apps type directly.
 - **Config** is layered TOML (defaults < system < user < env < flags) with
   provenance for the UI. **History** is SQLite + FTS5, 0600, retention-pruned;
   audio is never stored.

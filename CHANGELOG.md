@@ -5,6 +5,11 @@
 First implementation of Memoria as a native Rust product.
 
 ### Added
+- Native Wayland virtual-keyboard injector (`zwp_virtual_keyboard_manager_v1`,
+  vendored protocol XML, memfd keymap, batched events; `wtype` fallback):
+  live-verified typing (12 ms debug / 26 ms release for 79 chars vs 413 ms with
+  wtype) and native Ctrl+V paste in a nested niri; release run measured 382 ms
+  stop→inserted including Whisper tiny ASR (352 ms); clipboard restore unchanged.
 - Single `memoria` binary with CLI dispatch (`toggle`, `start`, `stop`, `cancel`,
   `status`, `history`, `copy-last`, `settings`, `doctor`, `quit`, `models
   list|download`, `transcribe <wav>`) and Rune desktop app (settings, onboarding, HUD overlay with
@@ -28,7 +33,7 @@ First implementation of Memoria as a native Rust product.
   codesign on activation and launchd agent.
 - Docs: architecture, platforms, performance, copy deck, security, development,
   spike reports, third-party notices; CI workflow; host acceptance script.
-- Tests: 71 passing (unit, integration with fake wtype/niri, Rune headless UI
+- Tests: 74 passing (unit, integration with fake wtype/niri, Rune headless UI
   interactions, property tests for rules/VAD/IPC); clippy `-D warnings` and
   rustfmt clean; macOS platform/insertion/audio crates cross-check clean for
   aarch64-apple-darwin.

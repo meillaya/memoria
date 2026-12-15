@@ -21,10 +21,18 @@
 - Rune's `App::global_shortcut*` (xdg-desktop-portal GlobalShortcuts) is compiled in the app binary but not registered on Linux; niri + portal release events were not needed for toggle semantics.
 
 ### Insertion (verified on this host, niri 26.04 + PipeWire)
+
+The native injector builds a one-level XKB keymap for the unique characters in
+the text (Unicode keysyms; evdev keycodes +8 per XKB convention), uploads it
+through a memfd, sends key press/release events in one batch, and syncs once.
+Paste chords use the protocol's `modifiers` request (Ctrl = 4, Shift = 1).
+`wtype` is only a fallback when connecting or the protocol fails. The nested
+niri test setup (separate `WAYLAND_DISPLAY`/`NIRI_SOCKET`) is how insertion was
+verified without touching the user's focused windows.
 | Target | Auto behaviour | Evidence |
 |---|---|---|
-| GTK apps (e.g. zenity entry, editors) | direct typing via `wtype` | live: exact transcript typed into zenity entry; clipboard untouched |
-| Chromium / Electron (Zen, VS Code, Slack, …) | clipboard + `Ctrl+V` via `wtype`, restore previous text clipboard | unit-tested planner + fake; prototype evidence that direct wtype corrupts these apps |
+| GTK apps (e.g. zenity entry, editors) | direct typing via in-process Wayland virtual keyboard (`zwp_virtual_keyboard_manager_v1`), `wtype` fallback | live: exact transcript typed into zenity inside a nested niri; 12 ms injection for 79 chars (wtype was 413 ms); clipboard untouched |
+| Chromium / Electron (Zen, VS Code, Slack, …) | clipboard + `Ctrl+V` through the virtual keyboard (or `wtype` fallback), restore previous text clipboard | live native Ctrl+V verified in a GTK entry (clipboard restored); unit-tested planner + fake; prototype evidence that direct typing corrupts these apps |
 | Terminals (ghostty, kitty, alacritty) | **clipboard only** (no synthetic keys) | live: `wtype` typing and `Ctrl+Shift+V` chords returned 0 but produced no input in ghostty/kitty/alacritty; text would have been lost, so terminals now copy and notify |
 | Other apps | direct typing; fallback to paste if `wtype` fails | live + unit tests |
 | Non-ASCII text (Wayland) | clipboard + paste | `wtype` keymap limits; planner unit-tested |

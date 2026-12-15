@@ -53,7 +53,7 @@
             fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./crates ];
           };
           # Updated by `nix build .#memoria` after dependency changes.
-          cargoHash = "sha256-tMWzewwzjMxIrG8Ng8qF+oVjmNyWLU2HEWQKAy0nlSU=";
+          cargoHash = "sha256-tOFP9fa3mwerWe0v9sFDM6nRr0N7BPVWmOH/oeRLORw=";
 
           nativeBuildInputs = with pkgs; [ cmake pkg-config makeWrapper ];
           buildInputs = (with pkgs; [ onnxruntime openssl aws-lc sqlite ]) ++ (if isDarwin then [ ] else linuxBuildInputs);

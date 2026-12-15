@@ -50,6 +50,21 @@ nix eval .#packages.aarch64-darwin.default.drvPath
 The app crate itself cannot be checked this way because whisper.cpp/ONNX
 Runtime build scripts need the macOS SDK. Build and test it on the Mac.
 
+## Testing injection without touching the session
+
+Start a nested niri with its own config and let a child write its environment:
+
+```sh
+niri -c /tmp/nested.kdl -- sh -c 'echo "$WAYLAND_DISPLAY|$NIRI_SOCKET" > /tmp/nested.env; exec sleep 300' &
+```
+
+Then launch a target (e.g. `env WAYLAND_DISPLAY=<nested-wl> GDK_BACKEND=wayland zenity --entry ...`)
+and the app with the same `WAYLAND_DISPLAY` and `NIRI_SOCKET`. This focuses only
+the nested windows, so native typing/paste chords can be verified (and text
+captured with `wtype -k Return` against the nested display) without changing
+focus in the main session. This is how the native injector was validated
+against a running niri.
+
 ## Host acceptance (Linux)
 
 `scripts/accept-linux.sh` runs a headless daemon check against a null sink with synthesized speech. A manual live checklist:

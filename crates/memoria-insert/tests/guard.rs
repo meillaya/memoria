@@ -62,6 +62,9 @@ impl Fake {
             std::env::set_var("PATH", &path);
             std::env::set_var("FAKE_LOG", &log);
             std::env::set_var("NIRI_SOCKET", "/tmp/fake-niri.sock");
+            // Force the native Wayland injector to fail so the fake wtype
+            // fallback is exercised (never touch the real session).
+            std::env::set_var("WAYLAND_DISPLAY", "memoria-test-no-display");
         }
         Self { _dir: dir, log }
     }

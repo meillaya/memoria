@@ -7,7 +7,10 @@ Measurements were taken with the **debug** host build unless marked Nix/release.
 | Parakeet TDT v3 int8 (ONNX CPU, 8 threads), 6.6 s utterance | model load ~1.0 s once; ASR 343–411 ms; exact transcript: “The quick brown fox jumps over the lazy dog. This is a real microphone dictation test.” |
 | Whisper tiny.en (CPU, 8 threads), 6.6 s utterance | load 38 ms; inference ~374–385 ms; lower accuracy on the synthetic fixture |
 | Whisper large-v3-turbo q5_0 (CPU) | 24–65 s per utterance — not viable on CPU; intended for Metal/Vulkan builds |
-| Stop → inserted (live app, zenity, Parakeet, typed via wtype) | 785 ms total: ASR 354 ms + injection 413 ms (`wtype` ~5 ms/char for 79 chars) |
+| Stop → inserted (live app, zenity, Parakeet, wtype typing) — before native injector | 785 ms total: ASR 354 ms + injection 413 ms (`wtype` ~5 ms/char for 79 chars) |
+| Injection with native Wayland virtual keyboard (live, nested niri, 79 chars) | **12 ms**; stop→inserted with debug Whisper 569 ms (ASR 541 ms) |
+| Native Ctrl+V paste (live, clipboard set/restore) | 189 ms, dominated by deliberate 30 ms + 140 ms clipboard settle/restore delays |
+| **Nix-built release binary, nested niri, Whisper tiny** | focus probe + native typing **26 ms**; ASR 352 ms; **stop→inserted 382 ms** (exact text delivered to a zenity entry) |
 | Stop → pasted (live, clipboard + Ctrl+V path) | injection ~208 ms (measured in the terminal test before switching terminals to copy-only) |
 | Focus probe (`niri msg --json focused-window`) | ~10–20 ms |
 | First frame (debug, GPU, 920×620 settings window) | 278 ms (setup 67, init 14, first view 119, window+GPU 78) |
@@ -22,7 +25,7 @@ Measurements were taken with the **debug** host build unless marked Nix/release.
 ## Budgets (revised to measured reality)
 
 - Hotkey → capture start: ≤ 100 ms (process + IPC + `pw-record` start; measured start round-trip is dominated by UI/Rune wake, 50 ms target).
-- Stop → text on CPU with Parakeet + direct typing: **≤ 1.0 s p50** (measured 0.79 s including 0.41 s typing). Pasting paths are ~0.2 s faster.
+- Stop → text on CPU with Parakeet + native direct typing: **≤ 0.45 s p50** expected (ASR ~0.33–0.41 s + ~0.02 s injection; debug Whisper run measured 0.57 s). With the wtype fallback it is ~0.8 s; pasting paths ~0.5 s.
 - Stop → text with paste (Chromium/Electron), CPU Parakeet: **≤ 0.7 s**.
 - HUD updates: 25 Hz polling; level meter 31 Hz; no fake animation.
 - Memory: ~1.05 GB with Parakeet ONNX loaded (ORT); ~172 MB with Whisper tiny; idle UI RSS not yet measured (debug binary 640 MB unstripped; release/Nix binary size measured separately).

@@ -8,6 +8,7 @@ use std::time::Duration;
 use memoria_core::config::InsertionConfig;
 use memoria_core::state::WindowRef;
 
+use crate::native_wayland;
 use crate::{Chord, FocusInfo, InsertionPlan, Method};
 
 fn niri_socket() -> Option<String> {
@@ -160,7 +161,15 @@ fn paste(text: &str, cfg: &InsertionConfig, chord: Chord) -> Result<(String, Str
     clipboard_set(text)?;
     // Give the clipboard daemon a moment to own the selection before pasting.
     std::thread::sleep(Duration::from_millis(30));
-    let result = wtype(chord.wtype_args());
+    // Prefer the in-process virtual keyboard; fall back to wtype when the
+    // compositor lacks the protocol or the connection fails.
+    let (result, how) = match native_wayland::paste_chord(matches!(chord, Chord::CtrlShiftV)) {
+        Ok(()) => (Ok(()), "native virtual keyboard"),
+        Err(native_err) => match wtype(chord.wtype_args()) {
+            Ok(()) => (Ok(()), "wtype"),
+            Err(e) => (Err(format!("native: {native_err}; wtype: {e}")), "none"),
+        },
+    };
     std::thread::sleep(Duration::from_millis(140));
     if cfg.restore_clipboard
         && let Some(prev) = previous
@@ -170,7 +179,7 @@ fn paste(text: &str, cfg: &InsertionConfig, chord: Chord) -> Result<(String, Str
     match result {
         Ok(()) => Ok((
             "pasted".into(),
-            format!("pasted via clipboard + wtype {}", chord.label()),
+            format!("pasted via clipboard + {} {}", how, chord.label()),
         )),
         Err(e) => Ok((
             "copied".into(),
@@ -185,22 +194,34 @@ pub fn execute(
     plan: &InsertionPlan,
 ) -> Result<(String, String), String> {
     match plan.method {
-        Method::Type => {
-            let mut args: Vec<&str> = vec!["--"];
-            args.push(text);
-            match wtype(&args) {
-                Ok(()) => Ok((
-                    "typed".into(),
-                    format!("typed {} chars with wtype", text.chars().count()),
-                )),
-                Err(e) => {
-                    // Never lose text: fall back to paste, then clipboard-only.
-                    let chord = plan.chord.unwrap_or(Chord::CtrlV);
-                    let (mode, detail) = paste(text, cfg, chord)?;
-                    Ok((mode, format!("typing failed ({e}); {detail}")))
+        Method::Type => match native_wayland::type_text(text) {
+            Ok(()) => Ok((
+                "typed".into(),
+                format!(
+                    "typed {} chars with native Wayland virtual keyboard",
+                    text.chars().count()
+                ),
+            )),
+            Err(native_err) => {
+                let mut args: Vec<&str> = vec!["--"];
+                args.push(text);
+                match wtype(&args) {
+                    Ok(()) => Ok((
+                        "typed".into(),
+                        format!(
+                            "typed {} chars with wtype (native unavailable: {native_err})",
+                            text.chars().count()
+                        ),
+                    )),
+                    Err(e) => {
+                        // Never lose text: fall back to paste, then clipboard-only.
+                        let chord = plan.chord.unwrap_or(Chord::CtrlV);
+                        let (mode, detail) = paste(text, cfg, chord)?;
+                        Ok((mode, format!("typing failed ({e}); {detail}")))
+                    }
                 }
             }
-        }
+        },
         Method::Paste => paste(text, cfg, plan.chord.unwrap_or(Chord::CtrlV)),
         Method::Copy => {
             clipboard_set(text)?;

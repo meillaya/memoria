@@ -27,12 +27,14 @@ app. On a GPU-less CPU path Parakeet TDT v3 transcribes a 6.6 s utterance in
   utterance, ~0.35 s CPU); Whisper tiny.en and Whisper large-v3-turbo q5_0 are
   available from the Models page. Downloads are SHA-256 verified and only happen
   on an explicit Download action. Nix installs models to the store instead.
-- **Insertion** — direct typing into ordinary apps (verified live with a GTK
-  entry), clipboard + Ctrl+V for Chromium/Electron, **clipboard-only for
-  terminals** (live tests showed ghostty/kitty/alacritty ignore synthetic keys
-  from wtype on niri, so the app copies and notifies instead of losing text),
-  paste for multi-line/non-ASCII, per-app overrides, focus guard (never types
-  into a different window; copies + notifies), previous-text clipboard restore.
+- **Insertion** — direct typing into ordinary apps through an in-process
+  Wayland virtual keyboard (`zwp_virtual_keyboard_manager_v1`; 12 ms for 79
+  chars, `wtype` kept as fallback), clipboard + Ctrl+V for Chromium/Electron,
+  **clipboard-only for terminals** (live tests showed ghostty/kitty/alacritty
+  ignore synthetic keys on niri, so the app copies and notifies instead of
+  losing text), paste for multi-line/non-ASCII, per-app overrides, focus guard
+  (never types into a different window; copies + notifies), previous-text
+  clipboard restore.
 - **Text rules** — spoken commands (`new paragraph`, `new line`, `scratch
   that`, `all caps`), dictionary (whole-word, case-preserving), snippets
   (longest-first, no rescan), optional filler removal, trailing space.
@@ -174,7 +176,7 @@ dirs = []                # Nix-managed model store paths; MEMORIA_MODEL_DIR also
   `The quick brown fox jumps over the lazy dog. This is a real microphone dictation test.`
   — typed into a zenity entry (`mode: typed`, 413 ms inject, 785 ms stop→inserted)
   and copied for a terminal (`mode: copied`, clipboard contains the transcript).
-- `cargo test --workspace`: 71 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
+- `cargo test --workspace`: 74 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
 - macOS (on `entropy`, macOS 27.2.1, arm64): `nix build` succeeds; the app bundle is a Mach-O arm64 executable with the expected `Info.plist`; headless Metal snapshots render (`gpu init 302 ms`, first frame 12.9 ms, 1840×1240 PNG); model download verifies `921e4cf8…`; `memoria --background` starts over SSH, answers `status`, and quits; **both ASR engines run end-to-end on macOS via `memoria transcribe`**: Parakeet ONNX 241 ms (exact transcript) and Whisper tiny 451 ms. Microphone/Accessibility TCC prompts, CGEvent insertion, tray, shortcuts and launchd still need a manual session on the Mac.
 - macOS cross-compile checks: `cargo clippy -p memoria-platform -p memoria-insert -p memoria-audio --target aarch64-apple-darwin -- -D warnings` is clean.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.

@@ -6,6 +6,8 @@ pub mod ipc;
 pub mod lock;
 #[cfg(target_os = "macos")]
 pub mod macos;
+#[cfg(target_os = "linux")]
+pub mod memfd;
 pub mod paths;
 
 pub use paths::Paths;
