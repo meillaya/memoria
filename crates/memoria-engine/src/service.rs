@@ -95,7 +95,7 @@ impl EngineState {
     fn model_dirs(&self) -> Vec<PathBuf> {
         let mut dirs = Vec::new();
         if let Some(extra) = std::env::var_os("MEMORIA_MODEL_DIR") {
-            dirs.push(PathBuf::from(extra));
+            dirs.extend(std::env::split_paths(&extra));
         }
         dirs.extend(self.loaded.config.models.dirs.iter().cloned());
         dirs.push(self.paths.models_dir());

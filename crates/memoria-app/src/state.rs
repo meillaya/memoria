@@ -203,7 +203,7 @@ impl AppState {
     pub fn model_dirs(&self) -> Vec<PathBuf> {
         let mut dirs = Vec::new();
         if let Some(extra) = std::env::var_os("MEMORIA_MODEL_DIR") {
-            dirs.push(PathBuf::from(extra));
+            dirs.extend(std::env::split_paths(&extra));
         }
         dirs.extend(self.cfg.models.dirs.iter().cloned());
         if let Some(p) = &self.paths {

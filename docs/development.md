@@ -20,6 +20,15 @@ nix shell nixpkgs#cmake -c cargo clippy --workspace --all-targets -- -D warnings
 
 The local cargo build lets `ort` download ONNX Runtime (network at build time). Nix links the nixpkgs `onnxruntime` dynamically instead (`ORT_LIB_LOCATION`, `ORT_PREFER_DYNAMIC_LINK=1`), and sets `WHISPER_DONT_GENERATE_BINDINGS=1` plus x86-64-v3 GGML flags (AVX2/FMA/F16C) so Whisper is not 15× slower inside the Nix sandbox.
 
+## Transcribe a file
+
+`memoria transcribe <file.wav> [--model <id|path>] [--language <code>] [--json]`
+loads the configured (or given) ASR model, reads the WAV (16/32-bit PCM or
+32-bit float, any rate; resampled to 16 kHz), transcribes, and prints the raw
+text without starting the app, injecting, or touching history. It is the
+quickest way to check an engine/model on a machine (also used for the macOS
+verification).
+
 ## Headless UI snapshots
 
 ```sh

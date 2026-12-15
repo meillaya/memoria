@@ -40,6 +40,7 @@ const CLI_COMMANDS: &[&str] = &[
     "doctor",
     "quit",
     "models",
+    "transcribe",
 ];
 
 fn looks_like_cli(args: &[String]) -> bool {
@@ -312,4 +313,40 @@ fn main() {
     app.run();
     drop(_tray);
     drop(lock);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_cli_subcommand_is_dispatched() {
+        for cmd in [
+            "toggle",
+            "start",
+            "stop",
+            "cancel",
+            "status",
+            "history",
+            "copy-last",
+            "settings",
+            "doctor",
+            "quit",
+            "models",
+            "transcribe",
+        ] {
+            assert!(
+                looks_like_cli(&["memoria".into(), "--json".into(), cmd.into()]),
+                "{cmd} must dispatch to the CLI"
+            );
+            assert!(looks_like_cli(&["memoria".into(), cmd.into()]));
+        }
+        assert!(!looks_like_cli(&["memoria".into()]));
+        assert!(!looks_like_cli(&["memoria".into(), "--background".into()]));
+        assert!(!looks_like_cli(&[
+            "memoria".into(),
+            "--snap".into(),
+            "out.png".into()
+        ]));
+    }
 }

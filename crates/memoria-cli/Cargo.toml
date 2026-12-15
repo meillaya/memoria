@@ -12,6 +12,8 @@ path = "src/main.rs"
 memoria-core = { path = "../memoria-core" }
 memoria-platform = { path = "../memoria-platform" }
 memoria-models = { path = "../memoria-models" }
+memoria-asr = { path = "../memoria-asr" }
+memoria-audio = { path = "../memoria-audio" }
 serde.workspace = true
 serde_json.workspace = true
 clap.workspace = true

@@ -1790,6 +1790,8 @@ name = "memoria-cli"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "memoria-asr",
+ "memoria-audio",
  "memoria-core",
  "memoria-models",
  "memoria-platform",

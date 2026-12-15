@@ -56,6 +56,16 @@ enum Command {
     Doctor,
     /// Quit the running app.
     Quit,
+    /// Transcribe a WAV file locally (ASR only; no injection, no history).
+    Transcribe {
+        path: std::path::PathBuf,
+        /// Model id from the manifest or a path to a model file/directory.
+        #[arg(long)]
+        model: Option<String>,
+        /// Language code, or "auto".
+        #[arg(long)]
+        language: Option<String>,
+    },
     /// Model management.
     Models {
         #[command(subcommand)]
@@ -118,6 +128,20 @@ fn run(cli: Cli) -> Result<i32, (i32, String)> {
         return Err((1, "no command given; try `memoria --help`".into()));
     };
 
+    if let Command::Transcribe {
+        path,
+        model,
+        language,
+    } = &command
+    {
+        return transcribe_file(
+            &paths,
+            path,
+            model.as_deref(),
+            language.as_deref(),
+            cli.json,
+        );
+    }
     if let Command::Models { command } = &command {
         return match command {
             ModelsCommand::List => models_list(&paths, cli.json),
@@ -154,7 +178,7 @@ fn run(cli: Cli) -> Result<i32, (i32, String)> {
         Command::Settings { page } => Request::Settings { page },
         Command::Doctor => Request::Doctor,
         Command::Quit => Request::Shutdown,
-        Command::Models { .. } => unreachable!("handled above"),
+        Command::Models { .. } | Command::Transcribe { .. } => unreachable!("handled above"),
     };
 
     let socket = paths.socket_path();
@@ -302,6 +326,72 @@ fn models_list(paths: &Paths, json: bool) -> Result<i32, (i32, String)> {
     Ok(0)
 }
 
+fn transcribe_file(
+    paths: &Paths,
+    wav: &std::path::Path,
+    model: Option<&str>,
+    language: Option<&str>,
+    json: bool,
+) -> Result<i32, (i32, String)> {
+    use memoria_core::config::Config;
+    let loaded = Config::load(paths.system_config().as_deref(), &paths.config_file())
+        .map_err(|e| (1, e.to_string()))?;
+    let mut cfg = loaded.config;
+    if let Some(m) = model {
+        cfg.asr.model = m.to_string();
+    }
+    if let Some(l) = language {
+        cfg.general.language = l.to_string();
+    }
+    let mut dirs: Vec<std::path::PathBuf> = Vec::new();
+    if let Some(extra) = std::env::var_os("MEMORIA_MODEL_DIR") {
+        dirs.extend(std::env::split_paths(&extra));
+    }
+    dirs.extend(cfg.models.dirs.iter().cloned());
+    dirs.push(paths.models_dir());
+
+    let (samples, rate) = memoria_audio::read_wav(wav).map_err(|e| (1, e.to_string()))?;
+    let samples = if rate == 16_000 {
+        samples
+    } else {
+        memoria_audio::resample_sinc(&samples, rate, 16_000)
+    };
+    let duration_ms = (samples.len() as u64 * 1000 / 16_000) as u32;
+    let mut transcriber = memoria_asr::create(&cfg, &dirs).map_err(|e| (1, e.to_string()))?;
+    let prompt = if cfg.cleanup.dictionary.is_empty() {
+        None
+    } else {
+        Some(
+            cfg.cleanup
+                .dictionary
+                .iter()
+                .map(|r| r.to.clone())
+                .collect::<Vec<_>>()
+                .join(", "),
+        )
+    };
+    let result = transcriber
+        .transcribe(&samples, &cfg.general.language, prompt.as_deref())
+        .map_err(|e| (1, e.to_string()))?;
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "ok": true,
+                "text": result.text,
+                "engine": transcriber.engine(),
+                "model": transcriber.model(),
+                "asr_ms": result.asr_ms,
+                "duration_ms": duration_ms,
+            }))
+            .unwrap_or_default()
+        );
+    } else {
+        println!("{}", result.text);
+    }
+    Ok(0)
+}
+
 fn models_download(paths: &Paths, id: &str, json: bool) -> Result<i32, (i32, String)> {
     let manifest = ModelManifest::embedded();
     let spec = manifest.get(id).ok_or_else(|| {
@@ -340,7 +430,9 @@ fn models_download(paths: &Paths, id: &str, json: bool) -> Result<i32, (i32, Str
 fn model_dirs(paths: &Paths) -> Vec<std::path::PathBuf> {
     let mut dirs = vec![paths.models_dir()];
     if let Some(extra) = std::env::var_os("MEMORIA_MODEL_DIR") {
-        dirs.insert(0, std::path::PathBuf::from(extra));
+        let mut extra_dirs: Vec<std::path::PathBuf> = std::env::split_paths(&extra).collect();
+        extra_dirs.extend(dirs);
+        dirs = extra_dirs;
     }
     dirs
 }

@@ -43,8 +43,11 @@ app. On a GPU-less CPU path Parakeet TDT v3 transcribes a 6.6 s utterance in
   (diagnostics, paths, copy diagnostics, quit). First run shows a three-step
   setup screen.
 - **History** — SQLite + FTS5, 0600, retention prune, no audio stored.
-- **CLI / IPC** — `memoria toggle|start|stop|cancel|status|history|copy-last|settings|doctor|quit|models list|models download`. JSON output with
-  `--json`. `memoria toggle` auto-starts the background app if needed.
+- **CLI / IPC** — `memoria toggle|start|stop|cancel|status|history|copy-last|settings|doctor|quit|models list|models download|transcribe <wav>`. JSON output with
+  `--json`. `memoria toggle` auto-starts the background app if needed. `transcribe`
+  runs a WAV file through the configured model without starting the app or
+  touching history/injection (works headless; used to verify the ASR/Metal path on
+  macOS).
 - **Single instance / lifecycle** — flock, 0600 Unix socket, stale-socket
   cleanup, per-connection threads, engine thread separate from status queries.
 - **Tray** — StatusNotifierItem menu (start/stop/cancel/copy/settings/history/quit).
@@ -171,8 +174,8 @@ dirs = []                # Nix-managed model store paths; MEMORIA_MODEL_DIR also
   `The quick brown fox jumps over the lazy dog. This is a real microphone dictation test.`
   — typed into a zenity entry (`mode: typed`, 413 ms inject, 785 ms stop→inserted)
   and copied for a terminal (`mode: copied`, clipboard contains the transcript).
-- `cargo test --workspace`: 67 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
-- macOS (on `entropy`, macOS 27.2.1, arm64): `nix build` succeeds; the app bundle is a Mach-O arm64 executable with the expected `Info.plist`; headless Metal snapshots render (`gpu init 302 ms`, first frame 12.9 ms, 1840×1240 PNG); `memoria models download whisper-tiny-en` downloads and verifies `921e4cf8…`; `memoria --background` starts over SSH, answers `status`, and quits; Whisper tiny loads with `gpu=true` (Metal). Microphone/Accessibility TCC prompts, CGEvent insertion, tray, shortcuts and launchd still need a manual session on the Mac.
+- `cargo test --workspace`: 71 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
+- macOS (on `entropy`, macOS 27.2.1, arm64): `nix build` succeeds; the app bundle is a Mach-O arm64 executable with the expected `Info.plist`; headless Metal snapshots render (`gpu init 302 ms`, first frame 12.9 ms, 1840×1240 PNG); model download verifies `921e4cf8…`; `memoria --background` starts over SSH, answers `status`, and quits; **both ASR engines run end-to-end on macOS via `memoria transcribe`**: Parakeet ONNX 241 ms (exact transcript) and Whisper tiny 451 ms. Microphone/Accessibility TCC prompts, CGEvent insertion, tray, shortcuts and launchd still need a manual session on the Mac.
 - macOS cross-compile checks: `cargo clippy -p memoria-platform -p memoria-insert -p memoria-audio --target aarch64-apple-darwin -- -D warnings` is clean.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Headless snapshots of every settings page and the HUD (CPU painter, no display

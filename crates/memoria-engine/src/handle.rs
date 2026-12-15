@@ -219,7 +219,7 @@ impl EngineHandle {
         let model_dirs: Vec<PathBuf> = {
             let mut d = Vec::new();
             if let Some(extra) = std::env::var_os("MEMORIA_MODEL_DIR") {
-                d.push(PathBuf::from(extra));
+                d.extend(std::env::split_paths(&extra));
             }
             d.push(self.paths.models_dir());
             d

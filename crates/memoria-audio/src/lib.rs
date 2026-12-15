@@ -580,3 +580,132 @@ mod tests {
         );
     }
 }
+
+/// Read a PCM/float WAV file into mono f32 samples at its native rate.
+/// Supports 16-bit and 32-bit PCM and 32-bit float; extra chunks are skipped.
+pub fn read_wav(path: &std::path::Path) -> Result<(Vec<f32>, u32)> {
+    let bytes = std::fs::read(path)
+        .map_err(|e| MemoriaError::Audio(format!("cannot read {}: {e}", path.display())))?;
+    decode_wav(&bytes).map_err(|e| MemoriaError::Audio(format!("{}: {e}", path.display())))
+}
+
+pub fn decode_wav(bytes: &[u8]) -> std::result::Result<(Vec<f32>, u32), String> {
+    if bytes.len() < 12 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+        return Err("not a RIFF/WAVE file".into());
+    }
+    let mut pos = 12usize;
+    let mut format: Option<(u16, u16, u32, u16)> = None;
+    let mut data: Option<&[u8]> = None;
+    while pos + 8 <= bytes.len() {
+        let id = &bytes[pos..pos + 4];
+        let size = u32::from_le_bytes([
+            bytes[pos + 4],
+            bytes[pos + 5],
+            bytes[pos + 6],
+            bytes[pos + 7],
+        ]) as usize;
+        let body_start = pos + 8;
+        let body_end = body_start.saturating_add(size).min(bytes.len());
+        if id == b"fmt " && size >= 16 && body_start + 16 <= bytes.len() {
+            let b = &bytes[body_start..];
+            let tag = u16::from_le_bytes([b[0], b[1]]);
+            let channels = u16::from_le_bytes([b[2], b[3]]);
+            let rate = u32::from_le_bytes([b[4], b[5], b[6], b[7]]);
+            let bits = u16::from_le_bytes([b[14], b[15]]);
+            format = Some((tag, channels, rate, bits));
+        } else if id == b"data" {
+            data = Some(&bytes[body_start..body_end]);
+            break;
+        }
+        pos = body_end + (size & 1);
+    }
+    let (tag, channels, rate, bits) = format.ok_or_else(|| "missing fmt chunk".to_string())?;
+    let data = data.ok_or_else(|| "missing data chunk".to_string())?;
+    if channels == 0 || rate == 0 {
+        return Err("invalid WAV header".into());
+    }
+    let ch = channels as usize;
+    let mut interleaved: Vec<f32> = Vec::new();
+    match (tag, bits) {
+        (1, 16) => {
+            for c in data.as_chunks::<2>().0 {
+                interleaved.push(i16::from_le_bytes(*c) as f32 / 32768.0);
+            }
+        }
+        (1, 32) => {
+            for c in data.as_chunks::<4>().0 {
+                interleaved.push(i32::from_le_bytes(*c) as f32 / 2147483648.0);
+            }
+        }
+        (3, 32) => {
+            for c in data.as_chunks::<4>().0 {
+                interleaved.push(f32::from_le_bytes(*c));
+            }
+        }
+        _ => return Err(format!("unsupported WAV format (tag {tag}, {bits} bits)")),
+    }
+    let mut mono = Vec::with_capacity(interleaved.len() / ch);
+    for frame in interleaved.chunks_exact(ch) {
+        mono.push(frame.iter().sum::<f32>() / ch as f32);
+    }
+    Ok((mono, rate))
+}
+
+#[cfg(test)]
+mod wav_tests {
+    use super::*;
+
+    fn wav(tag: u16, bits: u16, rate: u32, channels: u16, data: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+        out.extend_from_slice(b"WAVE");
+        out.extend_from_slice(b"fmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&tag.to_le_bytes());
+        out.extend_from_slice(&channels.to_le_bytes());
+        out.extend_from_slice(&rate.to_le_bytes());
+        out.extend_from_slice(&(rate * channels as u32 * bits as u32 / 8).to_le_bytes());
+        out.extend_from_slice(&(channels * bits / 8).to_le_bytes());
+        out.extend_from_slice(&bits.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        out.extend_from_slice(data);
+        out
+    }
+
+    #[test]
+    fn decodes_pcm16_stereo_to_mono() {
+        let mut data = Vec::new();
+        data.extend_from_slice(&32767i16.to_le_bytes());
+        data.extend_from_slice(&(-32768i16).to_le_bytes());
+        data.extend_from_slice(&16384i16.to_le_bytes());
+        data.extend_from_slice(&16384i16.to_le_bytes());
+        let bytes = wav(1, 16, 16000, 2, &data);
+        let (samples, rate) = decode_wav(&bytes).unwrap();
+        assert_eq!(rate, 16000);
+        assert_eq!(samples.len(), 2);
+        assert!(samples[0].abs() < 0.001);
+        assert!((samples[1] - 0.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn decodes_float32_and_rejects_garbage() {
+        let data = [0.25f32.to_le_bytes(), (-0.5f32).to_le_bytes()].concat();
+        let bytes = wav(3, 32, 48000, 1, &data);
+        let (samples, rate) = decode_wav(&bytes).unwrap();
+        assert_eq!(rate, 48000);
+        assert!((samples[0] - 0.25).abs() < 1e-6);
+        assert!((samples[1] + 0.5).abs() < 1e-6);
+        assert!(decode_wav(b"garbage").is_err());
+        assert!(decode_wav(&wav(2, 8, 16000, 1, &[0])).is_err());
+    }
+}
+
+#[cfg(test)]
+mod read_wav_path_tests {
+    #[test]
+    fn read_wav_missing_file_is_a_clean_error() {
+        assert!(super::read_wav(std::path::Path::new("/nonexistent/nope.wav")).is_err());
+    }
+}
