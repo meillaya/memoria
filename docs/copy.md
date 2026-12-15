@@ -102,12 +102,15 @@ Empty state: `No history.`
 
 ### Onboarding
 
-Single screen, three sections:
+Single screen, up to four sections:
 1. `Microphone` — `Choose the input you speak into.` [device list]
-2. `Hotkey` — `Add this line to your niri config.` [code block] [Copy] (Linux);
-   `Push-to-talk is configured in Settings → General.` (macOS pending)
-3. `Model` — `One model is enough. You can change this later.` [two rows with
+2. `Permissions` (macOS) — `Microphone` / `Accessibility` status with
+   `Open System Settings` when not allowed.
+3. `Hotkey` — `Add this line to your niri config.` [code block] [Copy] (Linux);
+   `Hotkeys are set in config.toml under [hotkey].` (macOS)
+4. `Model` — `One model is enough. You can change this later.` [two rows with
    Download / Set active] and the button `Start dictating`.
+
 
 ### About / Diagnostics
 

@@ -29,6 +29,18 @@ env -u WAYLAND_DISPLAY -u DISPLAY env -u XDG_RUNTIME_DIR ./result/bin/memoria --
 
 Scenes: `onboarding`, `general`, `audio`, `models`, `insertion`, `dictionary`, `snippets`, `commands`, `history`, `about`. Snapshots use the CPU painter when no GPU adapter is available and do not read the user's config, history or model directories.
 
+## macOS cross-checks (from Linux)
+
+```sh
+rustup target add aarch64-apple-darwin
+cargo check -p memoria-platform -p memoria-insert -p memoria-audio --target aarch64-apple-darwin
+cargo clippy -p memoria-platform -p memoria-insert -p memoria-audio --target aarch64-apple-darwin -- -D warnings
+nix eval .#packages.aarch64-darwin.default.drvPath
+```
+
+The app crate itself cannot be checked this way because whisper.cpp/ONNX
+Runtime build scripts need the macOS SDK. Build and test it on the Mac.
+
 ## Host acceptance (Linux)
 
 `scripts/accept-linux.sh` runs a headless daemon check against a null sink with synthesized speech. A manual live checklist:

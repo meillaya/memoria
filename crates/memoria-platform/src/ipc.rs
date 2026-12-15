@@ -15,6 +15,13 @@ pub struct IpcServer {
     pub path: PathBuf,
 }
 
+impl Drop for IpcServer {
+    fn drop(&mut self) {
+        // The caller holds the instance lock, so this socket belongs to us.
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
 impl IpcServer {
     /// Bind the IPC socket. The caller must already hold the instance lock;
     /// any existing socket is therefore stale and removed. Socket mode 0600.

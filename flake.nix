@@ -6,7 +6,7 @@
   outputs = { self, nixpkgs }:
     let
       lib = nixpkgs.lib;
-      systems = [ "x86_64-linux" "aarch64-linux" ];
+      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
       modelsSpec = import ./nix/models.nix;
 
       mkModels = pkgs:
@@ -37,22 +37,26 @@
 
       mkPackage = pkgs:
         let
+          version = "0.1.0";
           isX86 = pkgs.stdenv.hostPlatform.isx86_64;
+          isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
           modelTools = with pkgs; [ pipewire wl-clipboard wtype pulseaudio libnotify ];
           runtimeLibs = with pkgs; [ wayland libxkbcommon vulkan-loader onnxruntime ];
+          linuxBuildInputs = with pkgs; [ wayland libxkbcommon vulkan-loader libGL fontconfig freetype ];
+          darwinBuildInputs = with pkgs; [ onnxruntime openssl aws-lc sqlite ];
         in
         pkgs.rustPlatform.buildRustPackage {
           pname = "memoria";
-          version = "0.1.0";
+          inherit version;
           src = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./crates ];
           };
           # Updated by `nix build .#memoria` after dependency changes.
-          cargoHash = "sha256-HXCBJcwWtX9YIiv+shHIdPN1dlvgthmRKXV6RVmBdI4=";
+          cargoHash = "sha256-u0vC47xdzkl59Zs5h578SQGdHHNhvCu5oZCfIbiag6A=";
 
           nativeBuildInputs = with pkgs; [ cmake pkg-config makeWrapper ];
-          buildInputs = with pkgs; [ onnxruntime openssl aws-lc sqlite wayland libxkbcommon vulkan-loader libGL fontconfig freetype ];
+          buildInputs = (with pkgs; [ onnxruntime openssl aws-lc sqlite ]) ++ (if isDarwin then [ ] else linuxBuildInputs);
 
           env = {
             ORT_LIB_LOCATION = "${pkgs.onnxruntime}/lib";
@@ -70,12 +74,17 @@
 
           installPhase = ''
             runHook preInstall
-            mkdir -p $out/bin
             install -Dm755 target/${pkgs.stdenv.hostPlatform.rust.rustcTargetSpec}/release/memoria $out/bin/memoria
+            ${lib.optionalString isDarwin ''
+              mkdir -p $out/Applications/Memoria.app/Contents/MacOS $out/Applications/Memoria.app/Contents/Resources
+              mv $out/bin/memoria $out/Applications/Memoria.app/Contents/MacOS/memoria
+              sed -e "s/@VERSION@/${version}/g" ${./nix/Info.plist} > $out/Applications/Memoria.app/Contents/Info.plist
+              ln -s ../Applications/Memoria.app/Contents/MacOS/memoria $out/bin/memoria
+            ''}
             runHook postInstall
           '';
 
-          postFixup = ''
+          postFixup = lib.optionalString (!isDarwin) ''
             wrapProgram $out/bin/memoria \
               --prefix PATH : ${lib.makeBinPath modelTools} \
               --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}
@@ -85,7 +94,7 @@
             description = "Local voice dictation";
             license = lib.licenses.mit;
             mainProgram = "memoria";
-            platforms = lib.platforms.linux;
+            platforms = lib.platforms.linux ++ lib.platforms.darwin;
           };
         };
     in
@@ -109,9 +118,26 @@
       nixosModules.default = import ./nix/nixos-module.nix { inherit self; };
       darwinModules.default = import ./nix/darwin-module.nix { inherit self; };
 
-      checks = lib.genAttrs systems (system: {
-        package = self.packages.${system}.default;
-      });
+      checks = lib.genAttrs systems (system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+          pkg = self.packages.${system}.default;
+        in {
+          default = pkg;
+          package = pkg;
+          # Headless CPU-painter rendering: no display server, GPU, config or
+          # model directory is touched by the app in snapshot mode.
+          ui-snapshots = pkgs.runCommand "memoria-ui-snapshots" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+            mkdir -p $out
+            ${pkg}/bin/memoria --snap $out/general.png --scene general >/dev/null 2>&1
+            ${pkg}/bin/memoria --snap $out/models.png --scene models >/dev/null 2>&1
+            ${pkg}/bin/memoria --window hud --snap $out/hud.png >/dev/null 2>&1
+            test -s $out/general.png
+            test -s $out/models.png
+            test -s $out/hud.png
+            ls -l $out
+          '';
+        });
 
       formatter = lib.genAttrs systems (system: (import nixpkgs { inherit system; }).nixfmt-rfc-style);
     };

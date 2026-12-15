@@ -16,6 +16,7 @@ Measurements were taken with the **debug** host build unless marked Nix/release.
 | Nix-built ASR spike binaries | Parakeet load 1089 ms / inference 440 ms; Whisper tiny 460 ms |
 | Nix-built `memoria` (release, thin LTO) | binary 51 MB; closure 1.0 GiB including PipeWire, PulseAudio tools, wl-clipboard, wtype, libnotify, Wayland/xkbcommon/Vulkan loader and ONNX Runtime; Parakeet ASR 342 ms on the acceptance fixture |
 | Nix-built headless snapshot (`--snap`, CPU painter) | 131 ms end-to-end including process start |
+| macOS headless snapshot (`entropy`, Metal, 920×620 @2×) | gpu init 302 ms cold, first frame 12.9 ms; HUD first frame 8.4 ms; PNGs 1840×1240 |
 
 ## Budgets (revised to measured reality)
 

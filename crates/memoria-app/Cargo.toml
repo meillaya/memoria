@@ -28,3 +28,8 @@ tracing-subscriber.workspace = true
 
 [features]
 default = []
+
+# Native Metal backend on macOS (the Linux build uses the CPU/GL path and
+# dlopen'd Wayland; Rune needs an explicit Apple GPU backend on macOS).
+[target.'cfg(target_os = "macos")'.dependencies]
+rune = { workspace = true, features = ["metal-backend"] }

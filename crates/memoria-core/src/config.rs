@@ -105,7 +105,7 @@ impl Default for HotkeyConfig {
     fn default() -> Self {
         Self {
             toggle: "Ctrl+Alt+Space".into(),
-            push_to_talk: "Alt+Space".into(),
+            push_to_talk: "Ctrl+Alt+Shift+Space".into(),
         }
     }
 }

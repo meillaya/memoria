@@ -241,11 +241,17 @@ pub fn plan_insertion(cfg: &InsertionConfig, text: &str, focus_available: bool) 
         };
     }
     match kind {
-        AppKind::Terminal => InsertionPlan {
+        AppKind::Terminal if cfg!(target_os = "linux") => InsertionPlan {
             method: Method::Copy,
             chord: None,
             app_kind: kind,
             reason: "terminal app: copied to clipboard (synthetic keyboard events are ignored by terminals here)".into(),
+        },
+        AppKind::Terminal => InsertionPlan {
+            method: Method::Type,
+            chord: None,
+            app_kind: kind,
+            reason: "terminal app: direct typing with CGEvent".into(),
         },
         AppKind::Chromium => InsertionPlan {
             method: Method::Paste,
@@ -382,11 +388,16 @@ mod tests {
         let p = plan_insertion(&cfg(), "héllo", true);
         assert_eq!(p.method, Method::Paste);
 
-        // terminals are clipboard-only in automatic mode (wtype is ignored by terminals)
+        // On Linux, terminals are clipboard-only in automatic mode (wtype is
+        // ignored by ghostty/kitty/alacritty); on macOS CGEvent typing works.
         set_current_app("com.mitchellh.ghostty", None);
         let p = plan_insertion(&cfg(), "hello", true);
-        assert_eq!(p.method, Method::Copy);
-        assert!(p.chord.is_none());
+        if cfg!(target_os = "linux") {
+            assert_eq!(p.method, Method::Copy);
+            assert!(p.chord.is_none());
+        } else {
+            assert_eq!(p.method, Method::Type);
+        }
 
         // unknown focus: default paste
         let p = plan_insertion(&cfg(), "hello", false);

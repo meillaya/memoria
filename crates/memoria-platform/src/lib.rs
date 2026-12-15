@@ -4,6 +4,8 @@
 
 pub mod ipc;
 pub mod lock;
+#[cfg(target_os = "macos")]
+pub mod macos;
 pub mod paths;
 
 pub use paths::Paths;

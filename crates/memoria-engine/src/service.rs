@@ -138,6 +138,12 @@ impl Engine {
         let system = paths.system_config();
         let loaded = Config::load(system.as_deref(), &paths.config_file())?;
         let history = History::open(&paths.db_file())?;
+        // Apply history retention at startup (daily use starts the app daily).
+        let retention_days = loaded.config.history.retention_days.max(1) as i64;
+        let cutoff = (now_ms() as i64) - retention_days * 24 * 60 * 60 * 1000;
+        if let Err(e) = history.prune_before(cutoff) {
+            tracing::warn!("history retention prune failed: {e}");
+        }
         let history = Arc::new(Mutex::new(history));
         let snapshot = Arc::new(Mutex::new(Snapshot::default()));
         let (tx, commands) = bounded::<Command>(32);
@@ -251,10 +257,21 @@ impl Engine {
                 let result = Config::load(system.as_deref(), &self.state.paths.config_file());
                 let resp = match result {
                     Ok(loaded) => {
+                        let asr_changed = self.state.loaded.config.asr != loaded.config.asr;
+                        let days = loaded.config.history.retention_days.max(1) as i64;
+                        if let Ok(h) = self.state.history.lock() {
+                            let cutoff = (now_ms() as i64) - days * 24 * 60 * 60 * 1000;
+                            let _ = h.prune_before(cutoff);
+                        }
                         self.state.loaded = loaded;
-                        self.state.transcriber = None; // config may have changed the model
+                        // Keep the warm model unless the ASR settings changed.
+                        if asr_changed {
+                            self.state.transcriber = None;
+                        }
                         self.state.publish(Phase::Idle, None, None);
-                        Response::ok(serde_json::json!({"reloaded": true}))
+                        Response::ok(
+                            serde_json::json!({"reloaded": true, "asr_changed": asr_changed}),
+                        )
                     }
                     Err(e) => Response::error(e.to_string(), 1),
                 };

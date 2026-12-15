@@ -1611,9 +1611,11 @@ fn onboarding_page(s: &AppState, p: &Pal) -> El {
     }
 
     // 2. Hotkey: compositor snippet on Linux; note for macOS.
-    let mut hotkey_rows = vec![hint(p, "ob-hotkey-hint", c::ONBOARD_HOTKEY_HINT)];
+    #[allow(unused_mut)]
+    let mut hotkey_rows: Vec<El> = Vec::new();
     #[cfg(target_os = "linux")]
     {
+        hotkey_rows.push(hint(p, "ob-hotkey-hint", c::ONBOARD_HOTKEY_HINT));
         hotkey_rows.push(
             row()
                 .key("ob-code")
@@ -1642,11 +1644,7 @@ fn onboarding_page(s: &AppState, p: &Pal) -> El {
     }
     #[cfg(target_os = "macos")]
     {
-        hotkey_rows.push(hint(
-            p,
-            "ob-hotkey-mac",
-            "Push-to-talk is configured in Settings → General.",
-        ));
+        hotkey_rows.push(hint(p, "ob-hotkey-mac", c::HINT_HOTKEY_MAC));
     }
 
     // 3. Model: the two recommended choices.
@@ -1714,7 +1712,8 @@ fn onboarding_page(s: &AppState, p: &Pal) -> El {
         );
     }
 
-    col()
+    #[allow(unused_mut)]
+    let mut content = col()
         .key("onboarding")
         .w_full()
         .h_full()
@@ -1730,7 +1729,17 @@ fn onboarding_page(s: &AppState, p: &Pal) -> El {
                 .font(type_::TITLE)
                 .color(t.text),
         )
-        .child(section(p, "onboard-mic", c::ONBOARD_MIC, mic_rows))
+        .child(section(p, "onboard-mic", c::ONBOARD_MIC, mic_rows));
+    #[cfg(target_os = "macos")]
+    {
+        content = content.child(section(
+            p,
+            "onboard-permissions",
+            c::ONBOARD_PERMISSIONS,
+            macos_permission_rows(p),
+        ));
+    }
+    content
         .child(section(p, "onboard-hotkey", c::ONBOARD_HOTKEY, hotkey_rows))
         .child(section(p, "onboard-model", c::ONBOARD_MODEL, model_rows))
         .child(
@@ -1750,6 +1759,58 @@ fn onboarding_page(s: &AppState, p: &Pal) -> El {
                     },
                 )),
         )
+}
+
+#[cfg(target_os = "macos")]
+fn macos_permission_rows(p: &Pal) -> Vec<El> {
+    let t = p.t;
+    let mic_ok = memoria_platform::macos::microphone_status() == "authorized";
+    let ax_ok = memoria_platform::macos::accessibility_trusted();
+    let permission_row = |key: &str, label: &str, ok: bool, pane: &'static str| {
+        row()
+            .key(key.to_string())
+            .h(40.0)
+            .px(space::S3)
+            .center_y()
+            .justify_between()
+            .child(text(label.to_string()).font(type_::BODY).color(t.text))
+            .child(
+                row()
+                    .gap(space::S2)
+                    .center_y()
+                    .child(
+                        text(if ok {
+                            c::ONBOARD_ALLOWED
+                        } else {
+                            c::ONBOARD_NOT_ALLOWED
+                        })
+                        .font(type_::LABEL)
+                        .color(if ok {
+                            t.text_secondary
+                        } else {
+                            p.record
+                        }),
+                    )
+                    .child(if ok {
+                        el().key(format!("{key}-ok"))
+                    } else {
+                        button(
+                            p,
+                            &format!("{key}-open"),
+                            c::ACTION_OPEN_SETTINGS,
+                            false,
+                            move |_st: &mut AppState| {
+                                memoria_platform::macos::open_privacy_settings(pane);
+                            },
+                        )
+                    }),
+            )
+    };
+    vec![
+        hint(p, "perm-hint", c::ONBOARD_PERMISSION_HINT),
+        permission_row("perm-mic", c::ONBOARD_MIC_PERMISSION, mic_ok, "microphone"),
+        permission_row("perm-ax", c::ONBOARD_AX_PERMISSION, ax_ok, "accessibility"),
+    ]
 }
 
 fn truncate(s: &str, max: usize) -> String {

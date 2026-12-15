@@ -135,6 +135,13 @@ mod tests {
         assert!(parse_request("not json").is_err());
     }
 
+    proptest::proptest! {
+        #[test]
+        fn arbitrary_request_text_never_panics(input in ".{0,300}") {
+            let _ = parse_request(&input);
+        }
+    }
+
     #[test]
     fn responses_roundtrip() {
         let r = Response::error("no model", 3);

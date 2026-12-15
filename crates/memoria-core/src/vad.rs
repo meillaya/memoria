@@ -237,6 +237,25 @@ mod tests {
         assert!(trimmed.is_empty());
     }
 
+    proptest::proptest! {
+        #[test]
+        fn trim_never_panics_on_arbitrary_audio(len in 0usize..8000, seed in 0u64..=u64::MAX) {
+            let mut state = seed | 1;
+            let samples: Vec<f32> = (0..len)
+                .map(|_| {
+                    state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    (((state >> 40) as f32 / 16777216.0) - 0.5) * 0.8
+                })
+                .collect();
+            let cfg = VadConfig::default();
+            let (trimmed, info) = trim(&samples, 16_000, &cfg);
+            proptest::prop_assert!(trimmed.len() <= samples.len());
+            if !info.speech_detected {
+                proptest::prop_assert!(trimmed.is_empty());
+            }
+        }
+    }
+
     #[test]
     fn empty_audio_reports_too_short() {
         let cfg = VadConfig::default();

@@ -16,7 +16,11 @@ mod view;
 use std::sync::Arc;
 use std::time::Duration;
 
+#[cfg(target_os = "macos")]
+use memoria_core::config::Config;
 use memoria_core::ipc::Request;
+#[cfg(target_os = "macos")]
+use memoria_core::ipc::StartOverrides;
 use memoria_engine::{Engine, EngineHandle, TranscriberFactory};
 use memoria_platform::Paths;
 use memoria_platform::ipc::IpcServer;
@@ -146,6 +150,33 @@ const SCENES: &[Scene] = &[
     ("about", scene_about),
 ];
 
+#[cfg(target_os = "macos")]
+fn send_async(state: &AppState, request: Request) {
+    if let Some(engine) = state.engine.clone() {
+        std::thread::spawn(move || {
+            let _ = engine.request(request);
+        });
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn on_toggle_shortcut(s: &mut AppState, _tx: &mut rune::Tx) {
+    send_async(s, Request::Toggle);
+}
+
+#[cfg(target_os = "macos")]
+fn on_hold_shortcut(s: &mut AppState, ev: rune::GlobalShortcutEvent, _tx: &mut rune::Tx) {
+    match ev.phase {
+        rune::ShortcutPhase::Pressed => send_async(
+            s,
+            Request::Start {
+                overrides: StartOverrides::default(),
+            },
+        ),
+        rune::ShortcutPhase::Released => send_async(s, Request::Stop),
+    }
+}
+
 fn main() {
     let raw: Vec<String> = std::env::args().collect();
     if looks_like_cli(&raw) {
@@ -215,6 +246,20 @@ fn main() {
         server_opt = Some(server);
     }
 
+    #[cfg(target_os = "macos")]
+    let hotkeys = {
+        let loaded = match &paths_opt {
+            Some(p) => Config::load(p.system_config().as_deref(), &p.config_file())
+                .map(|l| l.config)
+                .unwrap_or_default(),
+            None => Config::default(),
+        };
+        (
+            loaded.hotkey.toggle.to_lowercase(),
+            loaded.hotkey.push_to_talk.to_lowercase(),
+        )
+    };
+
     let state_engine = engine_handle.clone();
     let state_paths = paths_opt.clone();
     let spec = AppSpec {
@@ -225,6 +270,23 @@ fn main() {
         spec.with_init(move || AppState::new(state_engine, state_paths, headless));
     if background {
         app = app.windowless();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // Menu-bar app: no Dock icon. Windows still show when opened.
+        app = app.accessory();
+        if !headless {
+            // Register global shortcuts before any window is shown. Toggle uses
+            // the configured chord; push-to-talk listens for Pressed/Released.
+            let (toggle_accel, ptt_accel) = hotkeys;
+            app = app.global_shortcut_named(
+                &toggle_accel,
+                "toggle-dictation",
+                "Start or stop dictation",
+                on_toggle_shortcut,
+            );
+            app = app.global_shortcut_hold(&ptt_accel, on_hold_shortcut);
+        }
     }
     app = app.keep_running().on_close(|_, _| {});
     let app_handle = app.handle();

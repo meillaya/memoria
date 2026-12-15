@@ -6,10 +6,14 @@ app. On a GPU-less CPU path Parakeet TDT v3 transcribes a 6.6 s utterance in
 ~0.35 s. No cloud, no account, no telemetry.
 
 > **Status:** Linux is implemented and verified end-to-end on the target host
-> (CachyOS, niri 26.04, PipeWire, AMD GPU). The macOS port (CGEvent insertion,
-> CoreAudio capture, push-to-talk, .app bundle) is **not** in this revision; see
+> (CachyOS, niri 26.04, PipeWire, AMD GPU). The macOS port builds on a real
+> Apple Silicon Mac (`entropy`, macOS 27.2.1): `nix build` produces a signed-ready
+> `Memoria.app` bundle, Metal-backed headless snapshots render, the CLI runs,
+> and model download/SHA-256 verification passes. Runtime macOS acceptance
+> (microphone/Accessibility TCC prompts, CGEvent insertion, tray, global
+> shortcuts, launchd) still needs to be done at the keyboard on that Mac; see
 > [docs/platforms.md](docs/platforms.md). The product binary is `memoria`; the
-> dev CLI is `memoria-cli`. Earlier prototype (Python) lives separately in
+> dev CLI is `memoria-cli`. The earlier Python prototype lives in
 > `../voice-dictation` and is not used at runtime.
 
 ![Settings](docs/images/settings-general.png)
@@ -47,7 +51,9 @@ app. On a GPU-less CPU path Parakeet TDT v3 transcribes a 6.6 s utterance in
   Verified registered on the session bus with Noctalia; a tray host is required
   to see it.
 - **Nix** — flake package with pinned Rust/Whisper/ONNX Runtime, pinned model
-  derivations, Home Manager and NixOS modules, placeholder nix-darwin module.
+  derivations, Home Manager and NixOS modules, a nix-darwin module that installs
+  `Memoria.app` to `/Applications`, signs it (ad-hoc by default or a configured
+  identity), and runs it via launchd.
 
 ## Quick start (standalone Linux)
 
@@ -93,6 +99,10 @@ programs.memoria = {
 - The NixOS module (`inputs.memoria.nixosModules.default`) installs the package,
   writes `/etc/memoria/config.toml`, sets `MEMORIA_SYSTEM_CONFIG`, and enables
   the PipeWire pulse compatibility layer.
+- The nix-darwin module (`inputs.memoria.darwinModules.default`) installs the
+  package, writes the system config, copies `Memoria.app` to `/Applications`
+  with codesign on activation, and sets up a launchd user agent. It targets
+  `aarch64-darwin`; `programs.memoria.signingIdentity` is optional.
 - Fleet integration (`~/nixos`, tack pins + den aspects): add a `memoria` pin
   pointing at this repo (e.g. `url = "path:/home/mei/Documents/memoria"`) and a
   `modules/aspects/memoria.nix` that imports
@@ -161,7 +171,9 @@ dirs = []                # Nix-managed model store paths; MEMORIA_MODEL_DIR also
   `The quick brown fox jumps over the lazy dog. This is a real microphone dictation test.`
   — typed into a zenity entry (`mode: typed`, 413 ms inject, 785 ms stop→inserted)
   and copied for a terminal (`mode: copied`, clipboard contains the transcript).
-- `cargo test --workspace`: 63 tests pass (1 ignored: host PipeWire capture); `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
+- `cargo test --workspace`: 67 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
+- macOS (on `entropy`, macOS 27.2.1, arm64): `nix build` succeeds; the app bundle is a Mach-O arm64 executable with the expected `Info.plist`; headless Metal snapshots render (`gpu init 302 ms`, first frame 12.9 ms, 1840×1240 PNG); `memoria models download whisper-tiny-en` downloads and verifies `921e4cf8…`; `memoria --background` starts over SSH, answers `status`, and quits; Whisper tiny loads with `gpu=true` (Metal). Microphone/Accessibility TCC prompts, CGEvent insertion, tray, shortcuts and launchd still need a manual session on the Mac.
+- macOS cross-compile checks: `cargo clippy -p memoria-platform -p memoria-insert -p memoria-audio --target aarch64-apple-darwin -- -D warnings` is clean.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Headless snapshots of every settings page and the HUD (CPU painter, no display
   needed): see `docs/images/`.
@@ -169,7 +181,7 @@ dirs = []                # Nix-managed model store paths; MEMORIA_MODEL_DIR also
 
 See [docs/architecture.md](docs/architecture.md), [docs/platforms.md](docs/platforms.md),
 [docs/performance.md](docs/performance.md), [docs/copy.md](docs/copy.md),
-[docs/development.md](docs/development.md).
+[docs/security.md](docs/security.md), [docs/development.md](docs/development.md).
 
 ## Known limits
 

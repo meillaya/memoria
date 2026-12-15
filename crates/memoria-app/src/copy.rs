@@ -137,6 +137,14 @@ pub const ONBOARD_MODEL_HINT: &str = "One model is enough. You can change this l
 pub const ONBOARD_DONE: &str = "Start dictating";
 pub const HINT_MODE_LINUX: &str =
     "On Linux, start and stop with a niri binding. Push to talk is available on macOS.";
+pub const ONBOARD_PERMISSIONS: &str = "Permissions";
+pub const ONBOARD_PERMISSION_HINT: &str = "macOS asks for these on first use.";
+pub const ONBOARD_MIC_PERMISSION: &str = "Microphone";
+pub const ONBOARD_AX_PERMISSION: &str = "Accessibility";
+pub const ONBOARD_ALLOWED: &str = "Allowed";
+pub const ONBOARD_NOT_ALLOWED: &str = "Not allowed";
+pub const ACTION_OPEN_SETTINGS: &str = "Open System Settings";
+pub const HINT_HOTKEY_MAC: &str = "Hotkeys are set in config.toml under [hotkey].";
 pub const STATUS_IDLE: &str = "Idle";
 pub const STATUS_RECORDING: &str = "Recording";
 
@@ -257,6 +265,14 @@ pub const ALL: &[&str] = &[
     ONBOARD_MODEL_HINT,
     ONBOARD_DONE,
     HINT_MODE_LINUX,
+    ONBOARD_PERMISSIONS,
+    ONBOARD_PERMISSION_HINT,
+    ONBOARD_MIC_PERMISSION,
+    ONBOARD_AX_PERMISSION,
+    ONBOARD_ALLOWED,
+    ONBOARD_NOT_ALLOWED,
+    ACTION_OPEN_SETTINGS,
+    HINT_HOTKEY_MAC,
 ];
 
 #[cfg(test)]

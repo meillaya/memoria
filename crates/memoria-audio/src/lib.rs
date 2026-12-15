@@ -7,13 +7,21 @@
 //! Capture is in-memory only; no audio file is written unless a caller asks.
 #![forbid(unsafe_code)]
 
+#[cfg(target_os = "linux")]
 use std::io::Read;
+#[cfg(target_os = "linux")]
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
+#[cfg(target_os = "linux")]
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+#[cfg(target_os = "linux")]
 use std::thread::JoinHandle;
 
 use memoria_core::error::{MemoriaError, Result};
+
+#[cfg(target_os = "macos")]
+mod macos;
 
 pub const TARGET_RATE: u32 = 16_000;
 
@@ -36,23 +44,35 @@ pub struct CaptureResult {
 /// A running capture. Holding it keeps the recorder alive; `stop` returns the
 /// captured mono 16 kHz samples.
 pub struct Capture {
+    #[cfg(target_os = "linux")]
     child: Option<Child>,
+    #[cfg(target_os = "linux")]
     stdout_thread: Option<JoinHandle<Vec<f32>>>,
+    #[cfg(target_os = "linux")]
     stderr: Arc<Mutex<String>>,
+    #[cfg(target_os = "linux")]
     stderr_thread: Option<JoinHandle<()>>,
     sample_rate: u32,
     level: Arc<AtomicU32>,
+    #[cfg(target_os = "macos")]
+    mac: Option<macos::MacCapture>,
 }
 
 impl Capture {
     pub fn new() -> Self {
         Self {
+            #[cfg(target_os = "linux")]
             child: None,
+            #[cfg(target_os = "linux")]
             stdout_thread: None,
+            #[cfg(target_os = "linux")]
             stderr: Arc::new(Mutex::new(String::new())),
+            #[cfg(target_os = "linux")]
             stderr_thread: None,
             sample_rate: TARGET_RATE,
             level: Arc::new(AtomicU32::new((-120.0f32).to_bits())),
+            #[cfg(target_os = "macos")]
+            mac: None,
         }
     }
 
@@ -67,14 +87,26 @@ impl Capture {
     }
 
     pub fn is_recording(&self) -> bool {
-        self.child.is_some()
+        #[cfg(target_os = "macos")]
+        {
+            self.mac.is_some()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            self.child.is_some()
+        }
     }
 
     /// Start recording. `source` is a PipeWire node name ("default"/None for the
     /// default source). Returns an error if the recorder exits immediately
     /// (e.g. no microphone, bad source name) — with the recorder's stderr.
     pub fn start(&mut self, source: Option<&str>) -> Result<()> {
+        #[cfg(target_os = "linux")]
         if self.child.is_some() {
+            return Err(MemoriaError::Audio("capture already running".into()));
+        }
+        #[cfg(target_os = "macos")]
+        if self.mac.is_some() {
             return Err(MemoriaError::Audio("capture already running".into()));
         }
         #[cfg(target_os = "linux")]
@@ -83,10 +115,11 @@ impl Capture {
         }
         #[cfg(target_os = "macos")]
         {
-            let _ = source;
-            Err(MemoriaError::Audio(
-                "macOS capture is wired in the macOS build (memoria-audio/macos)".into(),
-            ))
+            self.level.store((-120.0f32).to_bits(), Ordering::Relaxed);
+            let cap = macos::MacCapture::start(source, self.level.clone())?;
+            self.mac = Some(cap);
+            self.sample_rate = TARGET_RATE;
+            Ok(())
         }
         #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         {
@@ -217,6 +250,7 @@ impl Capture {
     }
 
     /// Resolve a PipeWire source name (or numeric id) to a node id.
+    #[cfg(target_os = "linux")]
     fn resolve_target(source: &str) -> Result<String> {
         if source.chars().all(|c| c.is_ascii_digit()) && !source.is_empty() {
             return Ok(source.to_string());
@@ -241,25 +275,41 @@ impl Capture {
     /// Stop recording and return the captured PCM. Never fails for a normal
     /// stop; returns empty samples when nothing was captured.
     pub fn stop(&mut self) -> Result<CaptureResult> {
-        let Some(mut child) = self.child.take() else {
-            return Err(MemoriaError::Audio("capture is not running".into()));
-        };
-        let _ = child.kill();
-        let _ = child.wait();
-        let samples = self
-            .stdout_thread
-            .take()
-            .and_then(|h| h.join().ok())
-            .unwrap_or_default();
-        if let Some(t) = self.stderr_thread.take() {
-            let _ = t.join();
+        #[cfg(target_os = "macos")]
+        {
+            let Some(cap) = self.mac.take() else {
+                return Err(MemoriaError::Audio("capture is not running".into()));
+            };
+            let (samples, sample_rate) = cap.stop()?;
+            let duration_ms = (samples.len() as u64 * 1000 / sample_rate.max(1) as u64) as u32;
+            Ok(CaptureResult {
+                samples,
+                sample_rate,
+                duration_ms,
+            })
         }
-        let duration_ms = (samples.len() as u64 * 1000 / self.sample_rate as u64) as u32;
-        Ok(CaptureResult {
-            samples,
-            sample_rate: self.sample_rate,
-            duration_ms,
-        })
+        #[cfg(not(target_os = "macos"))]
+        {
+            let Some(mut child) = self.child.take() else {
+                return Err(MemoriaError::Audio("capture is not running".into()));
+            };
+            let _ = child.kill();
+            let _ = child.wait();
+            let samples = self
+                .stdout_thread
+                .take()
+                .and_then(|h| h.join().ok())
+                .unwrap_or_default();
+            if let Some(t) = self.stderr_thread.take() {
+                let _ = t.join();
+            }
+            let duration_ms = (samples.len() as u64 * 1000 / self.sample_rate as u64) as u32;
+            Ok(CaptureResult {
+                samples,
+                sample_rate: self.sample_rate,
+                duration_ms,
+            })
+        }
     }
 }
 
@@ -271,6 +321,7 @@ impl Default for Capture {
 
 impl Drop for Capture {
     fn drop(&mut self) {
+        #[cfg(not(target_os = "macos"))]
         if let Some(mut child) = self.child.take() {
             let _ = child.kill();
             let _ = child.wait();
@@ -310,7 +361,11 @@ pub fn list_sources() -> Vec<SourceInfo> {
         out.sort_by_key(|s| (s.is_monitor, s.name.clone()));
         out
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::list_sources()
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         Vec::new()
     }
@@ -429,6 +484,57 @@ fn list_sources_pw_dump() -> Vec<SourceInfo> {
     out
 }
 
+/// Windowed-sinc resampler used by the macOS backend (48 kHz → 16 kHz with
+/// anti-alias filtering). Normalizes kernel weights so DC gain stays 1.
+pub fn resample_sinc(samples: &[f32], src_rate: u32, dst_rate: u32) -> Vec<f32> {
+    if src_rate == dst_rate || samples.is_empty() || src_rate == 0 || dst_rate == 0 {
+        return samples.to_vec();
+    }
+    let ratio = dst_rate as f64 / src_rate as f64;
+    let cutoff = ratio.min(1.0) * 0.92;
+    let radius = 16i64;
+    let out_len = ((samples.len() as f64) * ratio).floor() as usize;
+    let mut out = Vec::with_capacity(out_len);
+    let window = |x: f64| -> f64 {
+        if x.abs() >= radius as f64 {
+            0.0
+        } else {
+            0.5 * (1.0 + (std::f64::consts::PI * x / radius as f64).cos())
+        }
+    };
+    for i in 0..out_len {
+        let t = i as f64 / ratio;
+        let center = t.floor() as i64;
+        let mut acc = 0.0f64;
+        let mut wsum = 0.0f64;
+        for k in -radius + 1..=radius {
+            let j = center + k;
+            if j < 0 {
+                continue;
+            }
+            let Some(&s) = samples.get(j as usize) else {
+                continue;
+            };
+            let x = t - j as f64;
+            let arg = cutoff * x;
+            let sinc = if arg.abs() < 1e-12 {
+                1.0
+            } else {
+                (std::f64::consts::PI * arg).sin() / (std::f64::consts::PI * arg)
+            };
+            let w = cutoff * sinc * window(x);
+            acc += s as f64 * w;
+            wsum += w;
+        }
+        out.push(if wsum.abs() > 1e-12 {
+            (acc / wsum) as f32
+        } else {
+            0.0
+        });
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -441,6 +547,21 @@ mod tests {
         assert!(out.iter().all(|v| v.abs() <= 1.01));
         assert_eq!(resample_linear(&input, 16000, 16000), input);
         assert!(resample_linear(&[], 48000, 16000).is_empty());
+    }
+
+    #[test]
+    fn resample_sinc_preserves_tone_and_length() {
+        let src = 48_000u32;
+        let n = 48_000usize;
+        let input: Vec<f32> = (0..n)
+            .map(|i| (2.0 * std::f32::consts::PI * 1000.0 * i as f32 / src as f32).sin() * 0.5)
+            .collect();
+        let out = resample_sinc(&input, src, 16_000);
+        assert_eq!(out.len(), 16_000);
+        // Skip edges (kernel support) and compare RMS to the expected 0.5/sqrt(2).
+        let mid = &out[100..out.len() - 100];
+        let rms = (mid.iter().map(|v| v * v).sum::<f32>() / mid.len() as f32).sqrt();
+        assert!((rms - 0.3535).abs() < 0.02, "rms {rms}");
     }
 
     /// Host-only: needs a real PipeWire session. Run with `cargo test -p memoria-audio -- --ignored`.

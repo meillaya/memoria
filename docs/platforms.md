@@ -43,14 +43,84 @@ Clipboard handling: previous text clipboard is read with `wl-paste` and restored
 - Overlay: Rune `App::overlay` on `wlr-layer-shell`; live-verified namespace `hud` appears above windows on niri, non-activating, with real level bars and timer.
 - Settings window: GPU-rendered live on niri; headless PNG snapshots work with no display or GPU (CPU painter).
 
-## macOS — port pending
+## macOS — implemented, not yet hardware-verified
 
-The UI and engine are platform-neutral, and `nix/darwin-module.nix` sketches the launchd/app-bundle integration, but the macOS backends are not implemented in this revision:
+The macOS backends exist and build on a real Apple Silicon Mac: on `entropy`
+(macOS 27.2.1, aarch64-darwin) `nix build` succeeds and produces
+`Applications/Memoria.app` (Mach-O arm64) plus the `bin/memoria` CLI symlink;
+headless snapshots render through Metal; `memoria --version` and
+`memoria models download whisper-tiny-en` (SHA-256 verified) work. The three
+platform crates also cross-check from Linux with
+`cargo clippy -p memoria-platform -p memoria-insert -p memoria-audio --target aarch64-apple-darwin -- -D warnings`.
 
-- `memoria-insert/src/macos.rs`: CGEvent Unicode typing, NSPasteboard/Cmd+V, NSWorkspace focus, secure-input check, permissions checks.
-- `memoria-audio` CoreAudio capture (the `cpal` dependency is declared behind `cfg(target_os = "macos")`, but the capture path returns an error).
-- Push-to-talk via CGEventTap and menu-bar item wiring.
-- `.app` bundle assembly with `LSUIElement`, `NSMicrophoneUsageDescription`, stable bundle id `dev.memoria.app`, ad-hoc codesign + optional identity, `/Applications` install path for TCC.
-- App window layer: Rune supports macOS Metal/windows/trays, but the app currently gates Linux-only paths and has no macOS hotkey registration.
+What has **not** been exercised: microphone/accessibility TCC prompts, CGEvent
+insertion, secure-input detection, tray/menu-bar interaction, global
+shortcuts/hold-to-talk, and launchd startup. Those need a manual session on the
+Mac with a signed/granted app bundle.
 
-The darwin module takes a `package` option because this flake does not yet publish an aarch64-darwin package. Do not enable it until the macOS backend lands.
+### Implemented
+- **Insertion** (`memoria-platform/src/macos.rs`, `memoria-insert/src/macos.rs`):
+  CGEvent Unicode typing in 16-UTF-16-unit chunks (`CGEventKeyboardSetUnicodeString`),
+  Cmd+V paste (virtual keycode 9 + Command flag), clipboard get/set through
+  `arboard` (text only), frontmost app via `NSWorkspace` (bundle id, name, pid),
+  `AXIsProcessTrusted` check, `IsSecureEventInputEnabled` check.
+  Without Accessibility permission or during secure input, text is copied to
+  the clipboard instead of pretending to insert it.
+- **Audio** (`memoria-audio/src/macos.rs`): cpal/CoreAudio capture on a dedicated
+  thread, channel downmix, level meter, windowed-sinc resampling to 16 kHz;
+  input device list from cpal.
+- **Focus guard**: compares the frontmost application's bundle id at start and
+  at insertion; a change or unavailable probe copies to the clipboard. This is
+  app-level, not window-level (macOS has no niri-style focused-window JSON).
+- **App**: `.accessory()` (no Dock icon), menu-bar tray via Rune, global toggle
+  shortcut (`Ctrl+Alt+Space`) and hold-to-talk shortcut (`Ctrl+Alt+Shift+Space`)
+  registered through Rune's `global_shortcut_named` / `global_shortcut_hold`,
+  both set in `[hotkey]`; settings/onboarding include a Permissions section
+  showing Microphone and Accessibility status with "Open System Settings".
+- **Bundle / Nix**: `nix/Info.plist` with bundle id `dev.memoria.app`,
+  `LSUIElement`, and `NSMicrophoneUsageDescription`; the darwin package assembles
+  `Applications/Memoria.app` with a `bin/memoria` CLI symlink; the nix-darwin
+  module copies the app to `/Applications`, signs it ad-hoc (or with
+  `programs.memoria.signingIdentity`), writes the system config, and runs a
+  launchd user agent.
+
+### Verified on `entropy` (macOS 27.2.1, arm64)
+- `nix build path:.` succeeds; `Info.plist` has `dev.memoria.app`,
+  `LSUIElement`, `NSMicrophoneUsageDescription`; binary is Mach-O arm64.
+- Headless Metal snapshots: `--snap` for general/onboarding and the HUD; the
+  onboarding screen renders the Permissions section with `Not allowed` states
+  and `Open System Settings` buttons.
+- CLI: `--version`; `models download whisper-tiny-en` downloads and verifies
+  hash `921e4cf8…` on macOS (ureq/rustls works).
+- `memoria --background` starts over SSH, `memoria status` answers (idle), and
+  `memoria quit` stops it. A second run with `MEMORIA_MODEL=whisper-tiny-en`
+  logs `whisper model loaded model=whisper-tiny-en gpu=true` (whisper.cpp Metal
+  backend loads). Microphone capture was not started, so no TCC prompt was
+  triggered.
+
+### Known gaps / what to verify on a Mac
+1. Install via the nix-darwin module (or copy `Memoria.app` to `/Applications`
+   and `codesign --force --deep --sign -`), launch it, and check:
+   - Menu-bar item appears; settings window opens; HUD overlay non-activating.
+   - Microphone prompt appears (Info.plist usage string present); cpal capture
+     works and produces the expected transcript.
+   - Typing into TextEdit/Notes and a browser; clipboard + Cmd+V into
+     Chromium/Electron; Terminal typing (macOS auto-mode types directly);
+     secure input (password field) copies instead.
+   - CGEvent does not need Input Monitoring for posting, but Rune's global hold
+     shortcut may; verify the macOS global-shortcut backend and grant
+     Accessibility/Input Monitoring accordingly.
+   - Focus guard: switching apps mid-recording copies instead of typing.
+   - launchd agent starts `memoria --background` after login and the settings
+     entry point works from the menu-bar item.
+2. TCC caveat: ad-hoc signatures change on every rebuild, so macOS may re-ask
+   for Microphone/Accessibility permissions. A stable signing identity or
+   disabling sandbox-induced path changes avoids this; the app is installed at
+   `/Applications/Memoria.app` for a stable path.
+3. Not included: notarization/stapling, DMG distribution, real `.app` bundle
+   verification, and the Metal/Whisper build path (the darwin package builds the
+   same features as Linux, with `whisper-metal` enabled by the target
+   dependency and ONNX Runtime from nixpkgs).
+4. `nix/darwin-module.nix` targets recent nix-darwin (`system.activationScripts`,
+   `environment.variables`, `launchd.user.agents`); adjust if the fleet's
+   nix-darwin predates these options.

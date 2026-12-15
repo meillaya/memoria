@@ -415,6 +415,20 @@ mod tests {
         assert_eq!(out.text, "a b c\nd");
     }
 
+    proptest::proptest! {
+        #[test]
+        fn cleanup_never_panics_and_whitespace_is_clean(raw in ".{0,200}") {
+            let cfg = CleanupConfig::default();
+            let out = cleanup(&raw, &settings(&cfg));
+            if !out.discarded {
+                let text = out.text.trim();
+                proptest::prop_assert!(!out.text.contains("  "), "double space in {:?}", out.text);
+                proptest::prop_assert!(!text.starts_with(' '));
+                proptest::prop_assert!(!out.text.ends_with("\n"));
+            }
+        }
+    }
+
     #[test]
     fn regex_boundaries_handle_punctuation_phrases() {
         let cfg = CleanupConfig {

@@ -50,7 +50,16 @@ fn mic_icon() -> TrayIcon {
             pixels[idx..idx + 4].copy_from_slice(&[240, 240, 240, (alpha * 255.0) as u8]);
         }
     }
-    TrayIcon::rgba(N, N, pixels)
+    let icon = TrayIcon::rgba(N, N, pixels);
+    #[cfg(target_os = "macos")]
+    {
+        // Template images let macOS tint the menu-bar icon for light/dark.
+        icon.template(true)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        icon
+    }
 }
 
 fn menu() -> Vec<TrayItem> {

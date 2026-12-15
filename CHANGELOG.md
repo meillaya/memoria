@@ -1,0 +1,38 @@
+# Changelog
+
+## 0.1.0 (2026-12-15)
+
+First implementation of Memoria as a native Rust product.
+
+### Added
+- Single `memoria` binary with CLI dispatch (`toggle`, `start`, `stop`, `cancel`,
+  `status`, `history`, `copy-last`, `settings`, `doctor`, `quit`, `models
+  list|download`) and Rune desktop app (settings, onboarding, HUD overlay with
+  live input meter, tray menu, single instance, IPC).
+- Dictation engine: PipeWire capture (Linux) and CoreAudio/cpal capture
+  (macOS, compile-checked), VAD, warm ASR worker, spill-free snapshot/status,
+  max-length watchdog, optional silence auto-stop, cancellation, history
+  retention prune at startup/reload.
+- ASR through transcribe-rs 0.3.12: Parakeet TDT v3 int8 ONNX default (exact,
+  ~0.33 s CPU), Whisper tiny/turbo selectable; SHA-256 verified downloads;
+  pinned Nix model derivations.
+- Deterministic cleanup: spoken commands, dictionary, snippets, filler removal,
+  trailing space; per-app insertion overrides; focus guard with clipboard +
+  notification fallback; clipboard restore.
+- Insertion backends: Linux Wayland via wtype/wl-clipboard (GTK typing,
+  Chromium/Electron paste, terminal copy-only because terminals ignore synthetic
+  keys on niri); macOS CGEvent typing/Cmd+V/clipboard with Accessibility and
+  secure-input checks.
+- Nix flake: package, model packages, `ui-snapshots` check, Home Manager and
+  NixOS modules, nix-darwin module with `/Applications/Memoria.app`,
+  codesign on activation and launchd agent.
+- Docs: architecture, platforms, performance, copy deck, security, development,
+  spike reports, third-party notices; CI workflow; host acceptance script.
+- Tests: 67 passing (unit, integration with fake wtype/niri, Rune headless UI
+  interactions, property tests for rules/VAD/IPC); clippy `-D warnings` and
+  rustfmt clean; macOS platform/insertion/audio crates cross-check clean for
+  aarch64-apple-darwin.
+
+### Not included
+- Local-LLM rewriting (`llm.enabled = true` is rejected).
+- Streaming partial transcripts, notarization/DMG, Intel macOS.
