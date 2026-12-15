@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: nix build .#memoria --no-link
+      - run: nix build .#checks.x86_64-linux.package --no-link
+  cargo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+          components: clippy, rustfmt
+      - run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libssl-dev libwayland-dev libxkbcommon-dev
+      - run: cargo test --workspace
+        env:
+          WHISPER_DONT_GENERATE_BINDINGS: "1"
+      - run: cargo clippy --workspace --all-targets -- -D warnings

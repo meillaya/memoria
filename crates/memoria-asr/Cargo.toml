@@ -1,0 +1,32 @@
+[package]
+name = "memoria-asr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# Enable on Linux hosts with a working Vulkan stack: builds whisper.cpp with
+# its Vulkan backend. The Nix package enables this by default for `memoria-vulkan`.
+vulkan = ["transcribe-rs/whisper-vulkan"]
+
+[dependencies]
+memoria-core = { path = "../memoria-core" }
+memoria-engine = { path = "../memoria-engine" }
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+# transcribe-rs declares ort = "2.0.0-rc.12" (caret) and does not compile with rc.15.
+ort = "=2.0.0-rc.12"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+transcribe-rs = { version = "=0.3.12", default-features = false, features = ["whisper-cpp", "onnx"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+transcribe-rs = { version = "=0.3.12", default-features = false, features = ["whisper-metal", "onnx"] }
+
+[target.'cfg(not(any(target_os = "linux", target_os = "macos")))'.dependencies]
+transcribe-rs = { version = "=0.3.12", default-features = false, features = ["whisper-cpp", "onnx"] }
+
+[dev-dependencies]
+tempfile.workspace = true

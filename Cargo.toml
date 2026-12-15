@@ -1,0 +1,58 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/memoria-core",
+  "crates/memoria-audio",
+  "crates/memoria-insert",
+  "crates/memoria-store",
+  "crates/memoria-platform",
+  "crates/memoria-engine",
+  "crates/memoria-models",
+  "crates/memoria-asr",
+  "crates/memoria-daemon",
+  "crates/memoria-cli",
+  "crates/memoria-app",
+]
+default-members = ["crates/memoria-core", "crates/memoria-audio", "crates/memoria-insert", "crates/memoria-store", "crates/memoria-platform", "crates/memoria-engine", "crates/memoria-asr", "crates/memoria-cli", "crates/memoria-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["Memoria contributors"]
+repository = "https://github.com/anomalyco/memoria"
+
+[workspace.dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "62d28a389b5c0dda28a3720425ff5ebf5bb42b18", default-features = false, features = ["accessibility", "cpu-boot", "dbus", "embedded-fonts", "png", "svg", "tooling"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2.3"
+toml_edit = "0.25.21"
+thiserror = "2.0.21"
+sha2 = "0.11.3"
+hex = "0.4"
+regex = "1.13.2"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+clap = { version = "4.6.10", features = ["derive"] }
+crossbeam-channel = "0.5.17"
+tempfile = "3.27.0"
+proptest = "1.12.0"
+anyhow = "1.0.105"
+
+[patch.crates-io]
+wgpu = { git = "https://github.com/anomalyco/rune", rev = "62d28a389b5c0dda28a3720425ff5ebf5bb42b18" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "62d28a389b5c0dda28a3720425ff5ebf5bb42b18" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "62d28a389b5c0dda28a3720425ff5ebf5bb42b18" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[profile.dev]
+opt-level = 0
+debug = 1

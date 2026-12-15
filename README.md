@@ -1,0 +1,211 @@
+# Memoria
+
+Local voice dictation for Linux (Wayland/niri, NixOS and standalone Nix). Press
+a compositor binding, speak, stop — the transcript is inserted into the focused
+app. On a GPU-less CPU path Parakeet TDT v3 transcribes a 6.6 s utterance in
+~0.35 s. No cloud, no account, no telemetry.
+
+> **Status:** Linux is implemented and verified end-to-end on the target host
+> (CachyOS, niri 26.04, PipeWire, AMD GPU). The macOS port (CGEvent insertion,
+> CoreAudio capture, push-to-talk, .app bundle) is **not** in this revision; see
+> [docs/platforms.md](docs/platforms.md). The product binary is `memoria`; the
+> dev CLI is `memoria-cli`. Earlier prototype (Python) lives separately in
+> `../voice-dictation` and is not used at runtime.
+
+![Settings](docs/images/settings-general.png)
+
+## What works
+
+- **Dictation** — toggle via niri binding → `memoria toggle`. HUD overlay shows
+  `Listening`, a real input level meter, and a timer; `Transcribing` while ASR
+  runs; `Inserted` / `Copied to clipboard` / `No speech` / error states after.
+- **Models** — Parakeet TDT v3 int8 ONNX is the default (exact on the test
+  utterance, ~0.35 s CPU); Whisper tiny.en and Whisper large-v3-turbo q5_0 are
+  available from the Models page. Downloads are SHA-256 verified and only happen
+  on an explicit Download action. Nix installs models to the store instead.
+- **Insertion** — direct typing into ordinary apps (verified live with a GTK
+  entry), clipboard + Ctrl+V for Chromium/Electron, **clipboard-only for
+  terminals** (live tests showed ghostty/kitty/alacritty ignore synthetic keys
+  from wtype on niri, so the app copies and notifies instead of losing text),
+  paste for multi-line/non-ASCII, per-app overrides, focus guard (never types
+  into a different window; copies + notifies), previous-text clipboard restore.
+- **Text rules** — spoken commands (`new paragraph`, `new line`, `scratch
+  that`, `all caps`), dictionary (whole-word, case-preserving), snippets
+  (longest-first, no rescan), optional filler removal, trailing space.
+- **Settings** — General, Audio (input picker, auto-stop after silence, max
+  length), Models (download/remove/set active), Insertion (method, clipboard,
+  focus guard, newline/non-ASCII policy, per-app overrides), Dictionary,
+  Snippets, Commands, History (search, copy, delete, clear, retention), About
+  (diagnostics, paths, copy diagnostics, quit). First run shows a three-step
+  setup screen.
+- **History** — SQLite + FTS5, 0600, retention prune, no audio stored.
+- **CLI / IPC** — `memoria toggle|start|stop|cancel|status|history|copy-last|settings|doctor|quit|models list|models download`. JSON output with
+  `--json`. `memoria toggle` auto-starts the background app if needed.
+- **Single instance / lifecycle** — flock, 0600 Unix socket, stale-socket
+  cleanup, per-connection threads, engine thread separate from status queries.
+- **Tray** — StatusNotifierItem menu (start/stop/cancel/copy/settings/history/quit).
+  Verified registered on the session bus with Noctalia; a tray host is required
+  to see it.
+- **Nix** — flake package with pinned Rust/Whisper/ONNX Runtime, pinned model
+  derivations, Home Manager and NixOS modules, placeholder nix-darwin module.
+
+## Quick start (standalone Linux)
+
+```sh
+nix build .#memoria
+export PATH="$PWD/result/bin:$PATH"
+
+# One-time: download the default model (463 MB zip → 670 MB on disk), or use
+# Settings → Models. Verified by SHA-256.
+memoria models download parakeet-tdt-v3-int8
+
+# Start the background app (tray + HUD + IPC), then bind in niri:
+memoria --background
+```
+
+```kdl
+// ~/.config/niri/config.kdl
+Mod+Alt+D repeat=false { spawn-sh "memoria toggle"; }
+```
+
+Or open settings with `memoria settings`. The Nix wrapper puts `pw-record`,
+`pactl` (PipeWire pulse), `wtype`, `wl-clipboard` and `notify-send` on PATH and
+adds Wayland/xkbcommon/Vulkan/ONNX Runtime to the library path.
+
+### NixOS / Home Manager
+
+```nix
+# In your flake inputs: memoria.url = "git+file:///home/mei/Documents/memoria"; (or path:)
+# Home Manager:
+imports = [ inputs.memoria.homeManagerModules.default ];
+programs.memoria = {
+  enable = true;                       # installs package + systemd user service
+  models = [ "parakeet-tdt-v3-int8" ]; # pinned store paths in the Nix-managed config
+  settings.general.language = "en";    # merged into the read-only system layer
+  # service.enable = false;            # if you start `memoria --background` yourself
+};
+```
+
+- The HM module writes the Nix layer to a store file and exports
+  `MEMORIA_SYSTEM_CONFIG`; it starts `memoria --background` as a user service
+  (`graphical-session.target`). User overrides from the Settings UI go to
+  `~/.config/memoria/config.toml` and win over the system layer.
+- The NixOS module (`inputs.memoria.nixosModules.default`) installs the package,
+  writes `/etc/memoria/config.toml`, sets `MEMORIA_SYSTEM_CONFIG`, and enables
+  the PipeWire pulse compatibility layer.
+- Fleet integration (`~/nixos`, tack pins + den aspects): add a `memoria` pin
+  pointing at this repo (e.g. `url = "path:/home/mei/Documents/memoria"`) and a
+  `modules/aspects/memoria.nix` that imports
+  `inputs.memoria.homeManagerModules.default` and sets `programs.memoria`.
+  This repository does not modify the fleet; the exact pin/aspect wiring is
+  left to you. Niri bindings are not auto-edited.
+
+## Model defaults and configuration
+
+`parakeet-tdt-v3-int8` is the default because it is fast on CPU and exact on
+clear speech. `whisper-large-v3-turbo-q5_0` is only viable on a GPU
+(Metal/Vulkan); on CPU it took 24–65 s per utterance. `whisper-tiny-en` is the
+low-memory fallback/test model. The GGML Parakeet entry is kept for reference
+and not wired into the engine.
+
+Config precedence: defaults < system layer (`MEMORIA_SYSTEM_CONFIG`) < user
+`~/.config/memoria/config.toml` (written by the UI) < env overrides
+(`MEMORIA_MODEL`, `MEMORIA_LANGUAGE`, `MEMORIA_INPUT`, `MEMORIA_MODE`,
+`MEMORIA_COMPUTE`, `MEMORIA_INSERTION_METHOD`). Paths: `$XDG_CONFIG_HOME/memoria`,
+`$XDG_DATA_HOME/memoria` (history, downloaded models),
+`$XDG_RUNTIME_DIR/memoria` (socket/lock; `MEMORIA_RUNTIME_DIR` overrides for
+tests/containers). Unimplemented knobs fail loudly instead of being ignored:
+`llm.enabled = true` and `history.store_audio = true` are rejected by
+validation.
+
+Key settings (full schema in `crates/memoria-core/src/config.rs`):
+
+```toml
+[general]
+language = "en"          # or "auto"
+trailing_space = true
+dry_run = false          # transcribe, never inject (practice/tests)
+[audio]
+input = "default"        # or a PipeWire source name
+silence_stop_ms = 0      # 0 off; 1000/2000/3000 stops after speech + silence
+max_utterance_seconds = 600
+[asr]
+model = "parakeet-tdt-v3-int8"
+compute = "auto"         # auto | cpu | gpu
+threads = 0              # 0 auto
+[insertion]
+method = "auto"          # auto | type | paste
+restore_clipboard = true
+focus_guard = true
+unknown_focus = "paste"
+newlines = "preserve"
+non_ascii = "paste"
+[insertion.per_app]
+"com.mitchellh.ghostty" = "paste"
+[history]
+enabled = true
+retention_days = 30
+[cleanup]
+commands = true
+fillers = false          # remove um/uh only when enabled
+[models]
+dirs = []                # Nix-managed model store paths; MEMORIA_MODEL_DIR also works
+```
+
+## Verification on this host
+
+- Live app on niri with GPU: settings window renders; HUD layer appears during
+  recording with live level bars; tray registers; focus guard and record/stop
+  work through IPC.
+- Live dictation through a virtual PipeWire sink with Parakeet: exact transcript
+  `The quick brown fox jumps over the lazy dog. This is a real microphone dictation test.`
+  — typed into a zenity entry (`mode: typed`, 413 ms inject, 785 ms stop→inserted)
+  and copied for a terminal (`mode: copied`, clipboard contains the transcript).
+- `cargo test --workspace`: 63 tests pass (1 ignored: host PipeWire capture); `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
+- `cargo clippy --workspace --all-targets -- -D warnings`: clean.
+- Headless snapshots of every settings page and the HUD (CPU painter, no display
+  needed): see `docs/images/`.
+- `nix build .#memoria` succeeds on this host: 51 MB binary, 1.0 GiB closure including ONNX Runtime, PipeWire/PulseAudio tools, `wtype`, `wl-clipboard`, `notify-send` and Wayland/Vulkan loader. The Nix-built binary loads the pinned Parakeet model and passes `scripts/accept-linux.sh` (ASR 342 ms). `nix build .#packages.x86_64-linux.models.whisper-tiny-en` verifies the pinned model hash (`921e4cf8…`).
+
+See [docs/architecture.md](docs/architecture.md), [docs/platforms.md](docs/platforms.md),
+[docs/performance.md](docs/performance.md), [docs/copy.md](docs/copy.md),
+[docs/development.md](docs/development.md).
+
+## Known limits
+
+- macOS is not implemented yet (see docs/platforms.md).
+- Terminals are clipboard-only in automatic mode (copy + notification, no
+  synthetic paste); Chromium/Electron use clipboard + Ctrl+V.
+- No streaming partial transcripts; insertion happens once after stop.
+- Linux global shortcuts via the portal are not registered; niri bindings are
+  the supported trigger, and niri 26.04 has no key release for push-to-talk.
+- Optional local-LLM rewriting is not implemented; `llm.enabled` is rejected.
+- `whisper-vulkan`/Metal builds: the crate exposes a `vulkan` feature and the
+  macOS target enables Metal, but the Nix package builds CPU Whisper only.
+- UI snapshots are generated, not pixel-compared in CI (AA differs between CPU
+  and GPU rendering).
+- The initial 25 MB binary / 450 ms p50 budgets predated Rune and the measured
+  wtype cost; revised numbers are in docs/performance.md.
+
+## Repository layout
+
+```
+crates/memoria-core      config, rules, VAD, model manifest, IPC types, state
+crates/memoria-audio     Linux PipeWire capture (pw-record), level meter, resampler
+crates/memoria-asr       transcribe-rs adapters (Whisper, Parakeet ONNX)
+crates/memoria-insert    insertion planning + Linux Wayland backend, focus guard
+crates/memoria-store     SQLite history
+crates/memoria-platform  paths, flock, Unix-socket IPC, local time
+crates/memoria-engine    dictation state machine, snapshot, history, IPC handle
+crates/memoria-models    SHA-256 verified downloads, archive extraction
+crates/memoria-daemon    headless development binary
+crates/memoria-cli       CLI library + dev binary (`memoria-cli`)
+crates/memoria-app       Rune desktop app (`memoria`)
+nix/                     modules, model package definitions
+docs/                    architecture, platforms, performance, copy, development
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE). Components and model licenses are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

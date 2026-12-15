@@ -1,0 +1,30 @@
+[package]
+name = "memoria-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "memoria"
+path = "src/main.rs"
+
+[dependencies]
+memoria-core = { path = "../memoria-core" }
+memoria-engine = { path = "../memoria-engine" }
+memoria-asr = { path = "../memoria-asr" }
+memoria-audio = { path = "../memoria-audio" }
+memoria-insert = { path = "../memoria-insert" }
+memoria-models = { path = "../memoria-models" }
+memoria-platform = { path = "../memoria-platform" }
+memoria-cli = { path = "../memoria-cli" }
+memoria-store = { path = "../memoria-store" }
+rune = { workspace = true }
+serde.workspace = true
+serde_json.workspace = true
+toml_edit.workspace = true
+crossbeam-channel.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[features]
+default = []

@@ -1,0 +1,16 @@
+[package]
+name = "memoria-models"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+memoria-core = { path = "../memoria-core" }
+sha2.workspace = true
+hex.workspace = true
+ureq = "3.6.0"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

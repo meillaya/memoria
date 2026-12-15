@@ -1,0 +1,19 @@
+[package]
+name = "memoria-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "memoria-headless"
+path = "src/main.rs"
+
+[dependencies]
+memoria-core = { path = "../memoria-core" }
+memoria-engine = { path = "../memoria-engine" }
+memoria-platform = { path = "../memoria-platform" }
+memoria-asr = { path = "../memoria-asr" }
+memoria-insert = { path = "../memoria-insert" }
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

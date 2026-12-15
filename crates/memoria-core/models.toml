@@ -1,0 +1,66 @@
+# Memoria model manifest. The same entries are mirrored by `nix/models.nix`;
+# `memoria models list` and the Models settings page read this file.
+#
+# `sha256` is the integrity anchor: downloads are rejected unless the digest
+# matches. `url` is only used by the explicit "Download" action; at runtime the
+# app never fetches anything on its own.
+
+[[models]]
+id = "whisper-large-v3-turbo-q5_0"
+name = "Whisper Large v3 Turbo"
+engine = "whisper"
+languages = ["multilingual"]
+quant = "Q5_0"
+size_bytes = 574041195
+sha256 = "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
+url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin"
+upstream_rev = "5359861c739e955e79d9a303bcbc70fb988958b1"
+license = "MIT"
+accelerated = ["metal", "vulkan"]
+recommended = false
+notes = "Best on a GPU (Metal/Vulkan). CPU is not viable (30-60 s per utterance); use Parakeet on CPU."
+
+[[models]]
+id = "whisper-tiny-en"
+name = "Whisper Tiny (English)"
+engine = "whisper"
+languages = ["en"]
+quant = "F16"
+size_bytes = 77704715
+sha256 = "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f"
+url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin"
+upstream_rev = "5359861c739e955e79d9a303bcbc70fb988958b1"
+license = "MIT"
+accelerated = ["metal", "vulkan"]
+recommended = false
+notes = "Test fixture and low-memory CPU fallback. Lower accuracy than Parakeet."
+
+[[models]]
+id = "parakeet-tdt-v3-int8"
+name = "Parakeet TDT v3 (int8)"
+engine = "parakeet-onnx"
+languages = ["en", "es", "fr", "de", "bg", "hr", "cs", "da", "nl", "et", "fi", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "sv", "ru", "uk"]
+quant = "int8"
+size_bytes = 463415355
+sha256 = "c5d0197e0b98552d8b88c569dbd9715199b68f6d0de17045b96e8541d4f75c03"
+url = "https://github.com/Kieirra/murmure-model/releases/download/1.0.0/parakeet-tdt-0.6b-v3-int8.zip"
+upstream_rev = "murmure-model 1.0.0"
+license = "CC-BY-4.0 (NVIDIA Parakeet TDT 0.6B v3); packaging MIT"
+accelerated = ["coreml", "rocm"]
+recommended = true
+notes = "Default. Fast on CPU (~0.3 s per utterance), exact on clear speech, 25 languages. ONNX int8 (encoder, decoder-joint, nemo128, vocab)."
+
+[[models]]
+id = "ggml-parakeet-tdt-0.6b-v3-q8_0"
+name = "Parakeet TDT v3 (GGML q8_0)"
+engine = "parakeet-ggml"
+languages = ["multilingual"]
+quant = "Q8_0"
+size_bytes = 668757119
+sha256 = "4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e"
+url = "https://huggingface.co/ggml-org/parakeet-GGUF/resolve/35156454d1a39de06863303dd209fd2bed6ee079/ggml-parakeet-tdt-0.6b-v3-q8_0.bin"
+upstream_rev = "35156454d1a39de06863303dd209fd2bed6ee079"
+license = "CC-BY-4.0"
+accelerated = []
+recommended = false
+notes = "Reference entry for the whisper.cpp 1.9.6 Parakeet path; not wired into the default engine."
