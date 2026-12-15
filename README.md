@@ -176,9 +176,10 @@ dirs = []                # Nix-managed model store paths; MEMORIA_MODEL_DIR also
   `The quick brown fox jumps over the lazy dog. This is a real microphone dictation test.`
   — typed into a zenity entry (`mode: typed`, 413 ms inject, 785 ms stop→inserted)
   and copied for a terminal (`mode: copied`, clipboard contains the transcript).
-- `cargo test --workspace`: 74 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
+- `cargo test --workspace`: 78 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
 - macOS (on `entropy`, macOS 27.2.1, arm64): `nix build` succeeds; the app bundle is a Mach-O arm64 executable with the expected `Info.plist`; headless Metal snapshots render (`gpu init 302 ms`, first frame 12.9 ms, 1840×1240 PNG); model download verifies `921e4cf8…`; `memoria --background` starts over SSH, answers `status`, and quits; **both ASR engines run end-to-end on macOS via `memoria transcribe`**: Parakeet ONNX 241 ms (exact transcript) and Whisper tiny 451 ms. Microphone/Accessibility TCC prompts, CGEvent insertion, tray, shortcuts and launchd still need a manual session on the Mac.
 - macOS cross-compile checks: `cargo clippy -p memoria-platform -p memoria-insert -p memoria-audio --target aarch64-apple-darwin -- -D warnings` is clean.
+- Nix module evaluation: `scripts/check-nix-modules.sh` passes against pinned nixpkgs, home-manager and nix-darwin: HM service command + generated config (language/model dirs), NixOS env var + `/etc/memoria/config.toml` + PipeWire pulse, darwin `MEMORIA_SYSTEM_CONFIG` + launchd program arguments.
 - `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - Headless snapshots of every settings page and the HUD (CPU painter, no display
   needed): see `docs/images/`.

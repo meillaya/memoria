@@ -65,6 +65,18 @@ captured with `wtype -k Return` against the nested display) without changing
 focus in the main session. This is how the native injector was validated
 against a running niri.
 
+## Nix module evaluation
+
+```sh
+scripts/check-nix-modules.sh
+```
+
+This builds a temporary flake with pinned nixpkgs, home-manager and nix-darwin
+inputs and evaluates the Home Manager, NixOS and nix-darwin modules: the HM
+systemd user service command and generated system config, the NixOS
+`MEMORIA_SYSTEM_CONFIG`/`/etc/memoria/config.toml` and PipeWire pulse enablement,
+and the darwin environment variable plus launchd program arguments.
+
 ## Host acceptance (Linux)
 
 `scripts/accept-linux.sh` runs a headless daemon check against a null sink with synthesized speech. A manual live checklist:

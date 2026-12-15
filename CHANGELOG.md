@@ -32,8 +32,10 @@ First implementation of Memoria as a native Rust product.
   NixOS modules, nix-darwin module with `/Applications/Memoria.app`,
   codesign on activation and launchd agent.
 - Docs: architecture, platforms, performance, copy deck, security, development,
-  spike reports, third-party notices; CI workflow; host acceptance script.
-- Tests: 74 passing (unit, integration with fake wtype/niri, Rune headless UI
+  spike reports, third-party notices; CI workflow; host acceptance script;
+  `scripts/check-nix-modules.sh` evaluates the HM, NixOS and nix-darwin modules
+  against pinned inputs (service command, generated configs, env vars, launchd).
+- Tests: 78 passing (unit, integration with fake wtype/niri, Rune headless UI
   interactions, property tests for rules/VAD/IPC); clippy `-D warnings` and
   rustfmt clean; macOS platform/insertion/audio crates cross-check clean for
   aarch64-apple-darwin.
