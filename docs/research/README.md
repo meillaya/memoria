@@ -1,9 +1,10 @@
 # Spike reports
 
 These reports are the primary evidence for the two Phase-0 gates and for the
-ASR/model decisions. They were produced in temporary workspaces
-(`~/.memoria-spikes`) during implementation; the large checkouts and model
-copies were not imported into this repository.
+ASR/model decisions. They were produced in a temporary workspace
+(`~/Documents/.memoria-spikes`) during implementation. The reports are kept
+here; the large checkouts, build trees and model copies were removed after the
+spikes were integrated.
 
 - [rune-spike.md](rune-spike.md): Rune pinned-rev build, Wayland-only features,
   headless `--snap`, overlay/tray/shortcut API findings (including the fact that
