@@ -28,6 +28,8 @@ pub struct TranscriptionResult {
     pub language: String,
     pub duration_ms: u32,
     pub asr_ms: u64,
+    /// Time spent waiting for the optional local LLM cleanup (0 when off/failed).
+    pub llm_ms: u64,
     pub inject_ms: u64,
     /// Stop → inserted, including ASR and injection; excludes capture time.
     pub total_ms: u64,

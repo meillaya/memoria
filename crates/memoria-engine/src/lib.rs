@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod handle;
+mod llm;
 pub mod service;
 
 pub use handle::{EngineHandle, Snapshot, TranscriptionResult};

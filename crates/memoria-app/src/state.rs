@@ -271,6 +271,7 @@ impl AppState {
             "insertion.restore_clipboard" => self.cfg.insertion.restore_clipboard = value,
             "insertion.focus_guard" => self.cfg.insertion.focus_guard = value,
             "cleanup.commands" => self.cfg.cleanup.commands = value,
+            "llm.enabled" => self.cfg.llm.enabled = value,
             "general.dry_run" => self.cfg.general.dry_run = value,
             "history.enabled" => self.cfg.history.enabled = value,
             "general.onboarded" => self.cfg.general.onboarded = value,

@@ -38,12 +38,16 @@ app. On a GPU-less CPU path Parakeet TDT v3 transcribes a 6.6 s utterance in
 - **Text rules** — spoken commands (`new paragraph`, `new line`, `scratch
   that`, `all caps`), dictionary (whole-word, case-preserving), snippets
   (longest-first, no rescan), optional filler removal, trailing space.
+- **Optional local LLM cleanup** — off by default; rewrites the rule-cleaned
+  transcript through a loopback-only OpenAI-compatible server (Ollama,
+  llama-server, LM Studio), with a settings toggle, bounded timeout and
+  automatic fallback to the rule-cleaned text + warning on any failure.
 - **Settings** — General, Audio (input picker, auto-stop after silence, max
   length), Models (download/remove/set active), Insertion (method, clipboard,
   focus guard, newline/non-ASCII policy, per-app overrides), Dictionary,
   Snippets, Commands, History (search, copy, delete, clear, retention), About
-  (diagnostics, paths, copy diagnostics, quit). First run shows a three-step
-  setup screen.
+  (diagnostics, paths, copy diagnostics, quit). First run shows a single setup
+  screen (microphone, permissions on macOS, hotkey, model).
 - **History** — SQLite + FTS5, 0600, retention prune, no audio stored.
 - **CLI / IPC** — `memoria toggle|start|stop|cancel|status|history|copy-last|settings|doctor|quit|models list|models download|transcribe <wav>`. JSON output with
   `--json`. `memoria toggle` auto-starts the background app if needed. `transcribe`
@@ -129,9 +133,8 @@ Config precedence: defaults < system layer (`MEMORIA_SYSTEM_CONFIG`) < user
 `MEMORIA_COMPUTE`, `MEMORIA_INSERTION_METHOD`). Paths: `$XDG_CONFIG_HOME/memoria`,
 `$XDG_DATA_HOME/memoria` (history, downloaded models),
 `$XDG_RUNTIME_DIR/memoria` (socket/lock; `MEMORIA_RUNTIME_DIR` overrides for
-tests/containers). Unimplemented knobs fail loudly instead of being ignored:
-`llm.enabled = true` and `history.store_audio = true` are rejected by
-validation.
+tests/containers). `history.store_audio = true` is rejected by validation
+(audio is never stored).
 
 Key settings (full schema in `crates/memoria-core/src/config.rs`):
 
@@ -163,9 +166,30 @@ retention_days = 30
 [cleanup]
 commands = true
 fillers = false          # remove um/uh only when enabled
+[llm]
+enabled = false          # optional local rewrite via an OpenAI-compatible server
+model = "qwen2.5:3b"     # any model served by that endpoint
+endpoint = "http://127.0.0.1:11434/v1/chat/completions"  # loopback only
+timeout_ms = 4000        # 500..30000; on timeout/failure rule-cleaned text is used
+prompt = ""              # optional system prompt override
 [models]
 dirs = []                # Nix-managed model store paths; MEMORIA_MODEL_DIR also works
 ```
+
+### Optional local LLM cleanup
+
+Off by default. When enabled (Settings → General → Local LLM cleanup, or
+`[llm]` above), the rule-cleaned transcript is sent to a **loopback-only**
+OpenAI-compatible chat-completions endpoint — for example a local Ollama
+(`ollama pull qwen2.5:3b`, default endpoint), `llama-server` (`endpoint =
+"http://127.0.0.1:8080/v1/chat/completions"`), or LM Studio. The endpoint must
+be `http://127.0.0.1…`, `http://localhost…`, or `http://[::1]…`; remote URLs
+are rejected by validation and again before every request. The model is asked
+to fix punctuation/capitalization and remove fillers while preserving meaning,
+names, numbers, URLs and code; the output is length-checked. Any error, timeout
+or implausible response leaves the deterministic rule-cleaned text in place and
+adds a warning to the result. Rule-based commands/snippets/dictionary still run
+first. No model weights are bundled or downloaded by Memoria.
 
 ## Verification on this host
 
@@ -176,7 +200,7 @@ dirs = []                # Nix-managed model store paths; MEMORIA_MODEL_DIR also
   `The quick brown fox jumps over the lazy dog. This is a real microphone dictation test.`
   — typed into a zenity entry (`mode: typed`, 413 ms inject, 785 ms stop→inserted)
   and copied for a terminal (`mode: copied`, clipboard contains the transcript).
-- `cargo test --workspace`: 78 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
+- `cargo test --workspace`: 83 tests pass (1 ignored: host PipeWire capture), including property tests for rules, VAD, and IPC parsing; `scripts/accept-linux.sh` runs the headless virtual-mic acceptance check.
 - macOS (on `entropy`, macOS 27.2.1, arm64): `nix build` succeeds; the app bundle is a Mach-O arm64 executable with the expected `Info.plist`; headless Metal snapshots render (`gpu init 302 ms`, first frame 12.9 ms, 1840×1240 PNG); model download verifies `921e4cf8…`; `memoria --background` starts over SSH, answers `status`, and quits; **both ASR engines run end-to-end on macOS via `memoria transcribe`**: Parakeet ONNX 241 ms (exact transcript) and Whisper tiny 451 ms. Microphone/Accessibility TCC prompts, CGEvent insertion, tray, shortcuts and launchd still need a manual session on the Mac.
 - macOS cross-compile checks: `cargo clippy -p memoria-platform -p memoria-insert -p memoria-audio --target aarch64-apple-darwin -- -D warnings` is clean.
 - Nix module evaluation: `scripts/check-nix-modules.sh` passes against pinned nixpkgs, home-manager and nix-darwin: HM service command + generated config (language/model dirs), NixOS env var + `/etc/memoria/config.toml` + PipeWire pulse, darwin `MEMORIA_SYSTEM_CONFIG` + launchd program arguments.
@@ -191,13 +215,17 @@ See [docs/architecture.md](docs/architecture.md), [docs/platforms.md](docs/platf
 
 ## Known limits
 
-- macOS is not implemented yet (see docs/platforms.md).
+- macOS runtime acceptance (TCC prompts, CGEvent insertion, tray, shortcuts,
+  launchd) still needs a manual session on the Mac; the build and non-interactive
+  checks pass (see docs/platforms.md).
 - Terminals are clipboard-only in automatic mode (copy + notification, no
   synthetic paste); Chromium/Electron use clipboard + Ctrl+V.
 - No streaming partial transcripts; insertion happens once after stop.
 - Linux global shortcuts via the portal are not registered; niri bindings are
   the supported trigger, and niri 26.04 has no key release for push-to-talk.
-- Optional local-LLM rewriting is not implemented; `llm.enabled` is rejected.
+- Local LLM cleanup requires a user-provided OpenAI-compatible server on
+  loopback (no weights are bundled); it is off by default and falls back to
+  rule cleanup on any failure.
 - `whisper-vulkan`/Metal builds: the crate exposes a `vulkan` feature and the
   macOS target enables Metal, but the Nix package builds CPU Whisper only.
 - UI snapshots are generated, not pixel-compared in CI (AA differs between CPU

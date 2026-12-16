@@ -53,7 +53,8 @@ Tray tooltip: `Memoria — idle`, `Memoria — listening`, `Memoria — transcri
 `Hotkey` · `Mode` (`Push to talk` / `Toggle`) · `Language` (`Auto` / `English`
 / other) · `Launch at login` · `Trailing space` · `Filler words`
 (`Remove "um", "uh"`) · `Spoken commands` (`new paragraph`, `new line`,
-`scratch that`, `all caps`).
+`scratch that`, `all caps`) · `Local LLM cleanup` (hint: uses a local
+OpenAI-compatible model server; rule cleanup is used if it fails).
 
 ### Settings → Audio
 

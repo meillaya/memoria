@@ -44,6 +44,9 @@ pub const LABEL_FILLERS: &str = "Remove filler words";
 pub const LABEL_COMMANDS: &str = "Spoken commands";
 pub const HINT_COMMANDS: &str = "new paragraph, new line, scratch that, all caps";
 pub const LABEL_DRY_RUN: &str = "Don't insert text";
+pub const LABEL_LLM_CLEANUP: &str = "Local LLM cleanup";
+pub const HINT_LLM: &str =
+    "Uses a local OpenAI-compatible model server; rule cleanup is used if it fails.";
 
 // Audio
 pub const LABEL_INPUT: &str = "Input";
@@ -184,6 +187,8 @@ pub const ALL: &[&str] = &[
     LABEL_COMMANDS,
     HINT_COMMANDS,
     LABEL_DRY_RUN,
+    LABEL_LLM_CLEANUP,
+    HINT_LLM,
     LABEL_INPUT,
     LABEL_AUDIO_LEVEL,
     LABEL_STOP_SILENCE,

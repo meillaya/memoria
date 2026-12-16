@@ -255,12 +255,65 @@ impl Default for HistoryConfig {
     }
 }
 
+/// Optional local cleanup through an OpenAI-compatible chat completions
+/// endpoint. The endpoint is restricted to loopback addresses so the transcript
+/// never leaves the machine.
+pub const DEFAULT_LLM_ENDPOINT: &str = "http://127.0.0.1:11434/v1/chat/completions";
+pub const DEFAULT_LLM_MODEL: &str = "qwen2.5:3b";
+pub const DEFAULT_LLM_TIMEOUT_MS: u32 = 4000;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-#[derive(Default)]
 pub struct LlmConfig {
     pub enabled: bool,
+    /// Model name served by the local endpoint (e.g. an Ollama model tag).
     pub model: String,
+    /// OpenAI-compatible `/v1/chat/completions` URL; must be loopback http.
+    pub endpoint: String,
+    /// Total request timeout; on timeout/failure the rule-cleaned text is used.
+    pub timeout_ms: u32,
+    /// Optional system prompt override; empty uses the built-in cleanup prompt.
+    pub prompt: String,
+}
+
+impl Default for LlmConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            model: DEFAULT_LLM_MODEL.to_string(),
+            endpoint: DEFAULT_LLM_ENDPOINT.to_string(),
+            timeout_ms: DEFAULT_LLM_TIMEOUT_MS,
+            prompt: String::new(),
+        }
+    }
+}
+
+/// True when `endpoint` is an `http://` URL whose host is loopback
+/// (`127.0.0.1`, `localhost` or `[::1]`). Rejects userinfo, remote hosts,
+/// other schemes and empty/malformed URLs.
+pub fn llm_endpoint_is_loopback(endpoint: &str) -> bool {
+    let Some(rest) = endpoint.strip_prefix("http://") else {
+        return false;
+    };
+    let Some(authority) = rest.split('/').next() else {
+        return false;
+    };
+    if authority.is_empty()
+        || authority.contains('@')
+        || authority.contains('?')
+        || authority.contains('#')
+    {
+        return false;
+    }
+    let host = if let Some(bracketed) = authority.strip_prefix('[') {
+        match bracketed.split_once(']') {
+            Some((h, tail)) if tail.is_empty() || tail.starts_with(':') => h,
+            _ => return false,
+        }
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    matches!(host, "127.0.0.1" | "localhost" | "::1")
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -393,10 +446,18 @@ impl Config {
         if self.history.retention_days == 0 || self.history.retention_days > 3650 {
             return Err("history.retention_days must be between 1 and 3650".into());
         }
+        if !(500..=30_000).contains(&self.llm.timeout_ms) {
+            return Err("llm.timeout_ms must be between 500 and 30000".into());
+        }
         if self.llm.enabled {
-            return Err(
-                "llm cleanup is not available in this build; leave llm.enabled = false".into(),
-            );
+            if self.llm.model.trim().is_empty() {
+                return Err("llm.model must name a model served by the local endpoint".into());
+            }
+            if !llm_endpoint_is_loopback(&self.llm.endpoint) {
+                return Err(
+                    "llm.endpoint must be a loopback http:// URL (127.0.0.1, localhost or [::1]); remote endpoints are not allowed".into(),
+                );
+            }
         }
         if self.history.store_audio {
             return Err("history.store_audio is not supported; audio is never stored".into());
@@ -642,11 +703,42 @@ mod tests {
     #[test]
     fn unsupported_knobs_are_rejected_loudly() {
         let mut c = Config::default();
-        c.llm.enabled = true;
-        assert!(c.validate().unwrap_err().contains("llm cleanup"));
-        let mut c = Config::default();
         c.history.store_audio = true;
         assert!(c.validate().unwrap_err().contains("never stored"));
+    }
+
+    #[test]
+    fn llm_config_requires_loopback_and_model() {
+        let mut c = Config::default();
+        assert!(!c.llm.enabled);
+        c.llm.enabled = true;
+        assert!(c.validate().is_ok(), "defaults are valid when enabled");
+        c.llm.model = "  ".into();
+        assert!(c.validate().unwrap_err().contains("llm.model"));
+        c.llm.model = "qwen2.5:3b".into();
+        for bad in [
+            "http://192.168.1.20:11434/v1/chat/completions",
+            "http://example.com:11434/v1/chat/completions",
+            "https://127.0.0.1:11434/v1/chat/completions",
+            "http://user@127.0.0.1:11434/v1/chat/completions",
+            "http://127.0.0.1.evil.test/v1/chat/completions",
+            "ftp://127.0.0.1/x",
+            "",
+        ] {
+            c.llm.endpoint = bad.into();
+            let err = c.validate().unwrap_err();
+            assert!(err.contains("loopback"), "{bad}: {err}");
+        }
+        for good in [
+            "http://127.0.0.1:11434/v1/chat/completions",
+            "http://localhost:8080/v1/chat/completions",
+            "http://[::1]:11434/v1/chat/completions",
+        ] {
+            c.llm.endpoint = good.into();
+            assert!(c.validate().is_ok(), "{good}");
+        }
+        c.llm.timeout_ms = 100;
+        assert!(c.validate().unwrap_err().contains("timeout_ms"));
     }
 
     #[test]

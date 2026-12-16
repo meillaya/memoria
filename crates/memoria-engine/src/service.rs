@@ -7,7 +7,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 use memoria_audio::Capture;
-use memoria_core::config::Config;
+use memoria_core::config::{Config, NewlineMode};
 use memoria_core::error::Result;
 use memoria_core::ipc::{Response, StartOverrides};
 use memoria_core::rules::{CleanupSettings, cleanup};
@@ -419,6 +419,7 @@ impl Engine {
                 language: session.cfg.general.language.clone(),
                 duration_ms,
                 asr_ms: 0,
+                llm_ms: 0,
                 inject_ms: 0,
                 total_ms: t_total.elapsed().as_millis() as u64,
                 mode: "none".into(),
@@ -459,11 +460,35 @@ impl Engine {
             session.cfg.insertion.newlines,
         ));
         let cleaned = cleanup(&raw_text, &settings);
-        let text = if cleaned.discarded {
+        let mut text = if cleaned.discarded {
             String::new()
         } else {
             cleaned.text.clone()
         };
+        let mut llm_ms = 0u64;
+        let mut llm_warning: Option<String> = None;
+        if session.cfg.llm.enabled && !text.is_empty() {
+            let t_llm = Instant::now();
+            match crate::llm::rewrite(&text, &session.cfg.llm) {
+                Ok(rewritten) => {
+                    let mut out = rewritten;
+                    if matches!(session.cfg.insertion.newlines, NewlineMode::Space) {
+                        out = out.split_whitespace().collect::<Vec<_>>().join(" ");
+                    }
+                    if session.cfg.general.trailing_space && !out.ends_with(char::is_whitespace) {
+                        out.push(' ');
+                    }
+                    text = out;
+                }
+                Err(e) => {
+                    // Never lose the transcript: fall back to rule-cleaned text.
+                    llm_warning = Some(format!(
+                        "local LLM cleanup failed; inserted rule-cleaned text: {e}"
+                    ));
+                }
+            }
+            llm_ms = t_llm.elapsed().as_millis() as u64;
+        }
         self.state
             .publish(Phase::Inserting, Some(session.started_ms), None);
         let outcome = if text.is_empty() {
@@ -514,14 +539,15 @@ impl Engine {
             language: session.cfg.general.language.clone(),
             duration_ms,
             asr_ms: transcription.asr_ms,
+            llm_ms,
             inject_ms: outcome.inject_ms,
             total_ms: t_total.elapsed().as_millis() as u64,
             mode: outcome.mode.clone(),
             app_id: session.start_focus.as_ref().and_then(|w| w.app_id.clone()),
-            warning: if outcome.guard_triggered {
-                Some("focus changed; text copied to clipboard".into())
-            } else {
-                None
+            warning: match (outcome.guard_triggered, llm_warning) {
+                (true, Some(w)) => Some(format!("focus changed; text copied to clipboard; {w}")),
+                (true, None) => Some("focus changed; text copied to clipboard".into()),
+                (false, w) => w,
             },
             guard_triggered: outcome.guard_triggered,
         };

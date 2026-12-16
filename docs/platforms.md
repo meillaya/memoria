@@ -105,6 +105,8 @@ Mac with a signed/granted app bundle.
   logs `whisper model loaded model=whisper-tiny-en gpu=true` (whisper.cpp Metal
   backend loads). Microphone capture was not started, so no TCC prompt was
   triggered.
+- The Nix build with the optional local-LLM cleanup changes succeeds; the
+  General settings snapshot renders the new `Local LLM cleanup` row/hint.
 - `memoria transcribe` runs ASR end-to-end on the macOS build with a WAV:
   Parakeet ONNX int8 (CPU, 8 threads) transcribed the 6.25 s fixture in 241 ms
   exactly; Whisper tiny.en took 451 ms. This exercises the linked ONNX Runtime

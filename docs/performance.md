@@ -21,6 +21,7 @@ Measurements were taken with the **debug** host build unless marked Nix/release.
 | Nix-built headless snapshot (`--snap`, CPU painter) | 131 ms end-to-end including process start |
 | macOS headless snapshot (`entropy`, Metal, 920×620 @2×) | gpu init 302 ms cold, first frame 12.9 ms; HUD first frame 8.4 ms; PNGs 1840×1240 |
 | macOS ASR on `entropy` (6.25 s WAV, `memoria transcribe`) | Parakeet ONNX int8 241 ms (exact); Whisper tiny.en 451 ms |
+| Local LLM cleanup (mock loopback OpenAI-compatible server, dry-run) | request round-trip < 1 ms; debug ASR 513 ms / total 532 ms; Nix release ASR 379 ms / total 383 ms; refused-connection fallback < 1 ms with rule-cleaned text + warning |
 
 ## Budgets (revised to measured reality)
 
@@ -33,5 +34,6 @@ Measurements were taken with the **debug** host build unless marked Nix/release.
 
 ## Not yet measured
 - Release build latency on the host (Nix build result) and macOS Metal/CoreAudio.
+- Real local LLM cleanup latency/quality (Ollama/llama-server with a specific model); only the request/fallback path was measured against a mock loopback server.
 - Sustained UI frame times at 120 Hz with a long history list.
 - Real microphone latency (virtual sink TTS used for repeatable tests; prototype measured 692–799 ms stop→text with whisper tiny + Vulkan and real mic).

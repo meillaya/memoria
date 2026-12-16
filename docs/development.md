@@ -65,6 +65,16 @@ captured with `wtype -k Return` against the nested display) without changing
 focus in the main session. This is how the native injector was validated
 against a running niri.
 
+## Local LLM cleanup testing
+
+The engine has unit tests (`cargo test -p memoria-engine llm`) using a local
+mock HTTP server: request shape (model, system/user messages, temperature 0,
+stream false), empty/invalid/overlong responses, loopback enforcement, and the
+disabled no-op. A full dry-run pipeline test uses a mock OpenAI-compatible
+server with `[llm] enabled = true`; verifies the transcript is sent and the
+returned text is inserted, and that a refused connection keeps the rule-cleaned
+text with a warning. `memoria transcribe` bypasses cleanup/LLM by design.
+
 ## Nix module evaluation
 
 ```sh

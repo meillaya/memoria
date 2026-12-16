@@ -5,6 +5,17 @@
 First implementation of Memoria as a native Rust product.
 
 ### Added
+- Optional local LLM cleanup (off by default): after deterministic rules, the
+  engine can rewrite the transcript through a loopback-only OpenAI-compatible
+  `/v1/chat/completions` server (Ollama/llama-server/LM Studio). Config
+  `[llm]` (`enabled`, `model`, `endpoint`, `timeout_ms`, `prompt`), UI toggle in
+  Settings → General, `llm_ms` in results. Remote endpoints are rejected;
+  failures/timeouts keep the rule-cleaned text with a warning. Live-tested
+  against a mock local server (cleaned text inserted; refused connection
+  fallback). Verified with the Nix release binary: token/request contains the
+  transcript, cleaned text inserted + trailing space, refused connection keeps
+  rule-cleaned text with warning; macOS Nix build and General snapshot with the
+  toggle also verified.
 - Native Wayland virtual-keyboard injector (`zwp_virtual_keyboard_manager_v1`,
   vendored protocol XML, memfd keymap, batched events; `wtype` fallback):
   live-verified typing (12 ms debug / 26 ms release for 79 chars vs 413 ms with
@@ -35,7 +46,7 @@ First implementation of Memoria as a native Rust product.
   spike reports, third-party notices; CI workflow; host acceptance script;
   `scripts/check-nix-modules.sh` evaluates the HM, NixOS and nix-darwin modules
   against pinned inputs (service command, generated configs, env vars, launchd).
-- Tests: 78 passing (unit, integration with fake wtype/niri, Rune headless UI
+- Tests: 83 passing (unit, integration with fake wtype/niri, Rune headless UI
   interactions, property tests for rules/VAD/IPC); clippy `-D warnings` and
   rustfmt clean; macOS platform/insertion/audio crates cross-check clean for
   aarch64-apple-darwin.

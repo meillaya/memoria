@@ -488,6 +488,14 @@ fn general_page(s: &AppState, p: &Pal) -> Vec<El> {
                     |st: &mut AppState| st.set_bool("cleanup.commands", !st.cfg.cleanup.commands),
                 ),
                 hint(p, "commands-hint", c::HINT_COMMANDS),
+                toggle_row(
+                    p,
+                    "llm",
+                    c::LABEL_LLM_CLEANUP,
+                    s.cfg.llm.enabled,
+                    |st: &mut AppState| st.set_bool("llm.enabled", !st.cfg.llm.enabled),
+                ),
+                hint(p, "llm-hint", c::HINT_LLM),
             ],
         ),
         section(

@@ -1,9 +1,16 @@
 # Security and privacy notes
 
-Memoria is local-only: no accounts, no telemetry, no network calls during
-recording, transcription or insertion. The only code that opens a network
-connection is the explicit model download (`memoria_platform`/`memoria_models`
-via `ureq`), triggered by the Models page or `memoria models download`.
+Memoria is local-only: no accounts, no telemetry, and no remote network calls
+during recording, transcription, cleanup or insertion. The only code that
+reaches the network is:
+- the explicit model download (`memoria_models` via `ureq`), triggered by the
+  Models page or `memoria models download`; and
+- the optional local LLM cleanup, which sends the rule-cleaned transcript to a
+  loopback-only OpenAI-compatible endpoint (validated as `http://127.0.0.1`,
+  `http://localhost` or `http://[::1]` in config validation and again before
+  each request; remote endpoints are rejected). It is off by default, has a
+  bounded timeout, is length-checked, and any failure keeps the rule-cleaned
+  text. The transcript is not sent anywhere else.
 
 ## Process and IPC
 - Single instance enforced by `flock` on `$RUNTIME/memoria.lock`; runtime
@@ -63,4 +70,8 @@ via `ureq`), triggered by the Models page or `memoria models download`.
 - Clipboard history managers can observe transcripts and restored clipboard text.
 - macOS TCC permissions attach to the app bundle's code signature; ad-hoc
   signing changes the cdhash on rebuilds, so permissions may be re-requested.
+- Optional local-LLM cleanup sends the rule-cleaned transcript to the configured
+  loopback server; a malicious local server can return any text, which is
+  length-checked but not semantically verified. Users who do not want this
+  should leave `llm.enabled = false` (the default).
 - No auto-update; versions are managed by Nix.
