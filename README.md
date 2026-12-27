@@ -1,4 +1,10 @@
-# Memoria
+<p align="center">
+  <img src="packaging/linux/icons/memoria.svg" alt="Memoria app icon" width="112" height="112">
+</p>
+
+<h1 align="center">Memoria</h1>
+
+<p align="center"><strong>Local-first voice dictation for Linux and macOS.</strong><br>Hold a key, speak, and let go.</p>
 
 Memoria is a local-first voice dictation app for Linux and macOS, forked from
 [Hex 3](https://github.com/anomalyco/hex) (MIT). Hold a key, speak, and let go:
@@ -160,6 +166,13 @@ locally-built bundle.
 - `nix flake check --no-build` evaluates the flake and its NixOS/Home Manager
   modules. The nix-darwin module was evaluated with a `darwinSystem` on Linux;
   the macOS `.app` build and launch agent still need a Mac.
+
+
+## Branding
+
+- Icon: [`packaging/linux/icons/memoria.svg`](packaging/linux/icons/memoria.svg), rasterized to `packaging/linux/icons/hicolor/*/apps/anomaly.hex.png`.
+- Palette: ink `#14162B`, indigo `#2E3150`, gold `#F4C27A`.
+- Product name: **Memoria**. Technical identifiers (`hex`, `anomaly.hex`, data paths) stay for upstream compatibility.
 
 ## Upstream and licence
 
