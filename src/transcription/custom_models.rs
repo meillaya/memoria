@@ -654,14 +654,14 @@ pub(crate) fn profile_of(
 
 fn profile(header: &GgufHeader, file_name: &str, types: TensorTypes) -> Result<Profile> {
     let Some(architecture) = header.string("general.architecture") else {
-        bail!("it has no general.architecture, so Hex can't tell which model family it is");
+        bail!("it has no general.architecture, so Memoria can't tell which model family it is");
     };
     if !ARCHITECTURES.iter().any(|(name, _)| *name == architecture) {
         bail!(
-            "its architecture is {architecture}, so it was made for another program. Hex runs \
+            "its architecture is {architecture}, so it was made for another program. Memoria runs \
              only GGUF files converted with transcribe.cpp (Parakeet, Whisper, Qwen3-ASR, \
              Cohere Transcribe, SenseVoice, GigaAM, or Granite Speech); for a model in \
-             Hex's list, download it from the list instead"
+             Memoria's list, download it from the list instead"
         );
     }
     let Some(variant) = header.string("stt.variant") else {
@@ -681,7 +681,7 @@ fn profile(header: &GgufHeader, file_name: &str, types: TensorTypes) -> Result<P
             crate::labs::k_quants_need_cpu(),
         );
         bail!(
-            "it has {} tensors; Hex runs only {} weights {}. \
+            "it has {} tensors; Memoria runs only {} weights {}. \
              Quantize it to Q8_0 with transcribe-quantize{k_quant_lab}",
             unsupported.join(", "),
             types.names(),
@@ -701,7 +701,7 @@ fn profile(header: &GgufHeader, file_name: &str, types: TensorTypes) -> Result<P
         }
     }
     if languages.is_empty() {
-        bail!("its general.languages names no language Hex knows");
+        bail!("its general.languages names no language Memoria knows");
     }
     Ok(Profile {
         name: header
@@ -1030,7 +1030,7 @@ fn record_in_place(
         .is_some_and(|existing| existing.path.is_none())
         && names_same_file(path, &copy)
     {
-        tracing::info!(id = id.as_str(), path = %path.display(), "the file chosen to use in place is Hex's own copy; keeping the import as it is");
+        tracing::info!(id = id.as_str(), path = %path.display(), "the file chosen to use in place is Memoria's own copy; keeping the import as it is");
         return Ok(id);
     }
     super::models::write_json_atomically(
@@ -1069,7 +1069,7 @@ fn record_in_place(
     if existing.is_some_and(|existing| existing.path.is_none()) && independent(path, &copy) {
         match fs::remove_file(&copy) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                tracing::warn!(%error, id = id.as_str(), "could not remove Hex's copy of a model now used in place");
+                tracing::warn!(%error, id = id.as_str(), "could not remove Memoria's copy of a model now used in place");
             }
             _ => {}
         }
@@ -1435,7 +1435,7 @@ mod tests {
         }
         for path in chosen {
             assert_eq!(add_in_place(&path, &AtomicBool::new(false)).unwrap(), id);
-            assert!(copy.is_file(), "{} deleted Hex's copy", path.display());
+            assert!(copy.is_file(), "{} deleted Memoria's copy", path.display());
             invalidate();
             assert_eq!(status(id), Status::Ready);
             let model = definition(id);
@@ -1464,7 +1464,10 @@ mod tests {
         std::os::unix::fs::symlink(&shared, &linked).unwrap();
         let chosen = linked.join("primeline.gguf");
         assert_eq!(add_in_place(&chosen, &AtomicBool::new(false)).unwrap(), id);
-        assert!(!copy.exists(), "the independent file replaces Hex's copy");
+        assert!(
+            !copy.exists(),
+            "the independent file replaces Memoria's copy"
+        );
         assert!(original.is_file() && shared.join("primeline.gguf").is_file());
         invalidate();
         assert_eq!(status(id), Status::Ready);
@@ -1925,7 +1928,7 @@ mod tests {
         assert!(refused.contains("Q4_K (1) tensors"), "{refused}");
         assert!(
             refused.contains(&format!(
-                "Hex runs only F32, F16, and Q8_0 weights {}",
+                "Memoria runs only F32, F16, and Q8_0 weights {}",
                 TensorTypes::STANDARD.platform()
             )),
             "{refused}"
@@ -1952,7 +1955,7 @@ mod tests {
         let refused = reason(legacy_quant, TensorTypes::WITH_K_QUANTS);
         assert!(refused.contains("Q5_0 (1) tensors"), "{refused}");
         assert!(
-            refused.contains("Hex runs only F32, F16, Q8_0, Q4_K, Q5_K, and Q6_K"),
+            refused.contains("Memoria runs only F32, F16, Q8_0, Q4_K, Q5_K, and Q6_K"),
             "{refused}"
         );
         let no_languages = gguf(
@@ -1965,7 +1968,7 @@ mod tests {
             &[("a", 0, 4)],
         );
         let refused = reason(no_languages, TensorTypes::STANDARD);
-        assert!(refused.contains("no language Hex knows"), "{refused}");
+        assert!(refused.contains("no language Memoria knows"), "{refused}");
     }
 
     /// A K-quant file: refused everywhere until Labs › Smaller model files

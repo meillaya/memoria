@@ -1432,8 +1432,8 @@ mod tests {
             "anomaly.hex",
             "anomaly.hex.test",
             "COM.KITLANGTON.HEX2",
-            "com.kitlangton.Hex",
-            "com.kitlangton.Hex.debug",
+            "com.kitlangton.Memoria",
+            "com.kitlangton.Memoria.debug",
         ] {
             assert!(is_hex_bundle(bundle_id), "{bundle_id}");
         }
@@ -1654,7 +1654,7 @@ mod tests {
                 Some("app.zen-browser.zen"),
                 true,
             ),
-            ("anomaly.hex", "Hex", None, false),
+            ("anomaly.hex", "Memoria", None, false),
             ("zoom", "Zoom", Some("us.zoom.xos"), false),
             (
                 "ms-teams.exe",

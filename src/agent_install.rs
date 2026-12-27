@@ -699,7 +699,7 @@ pub(crate) mod cli {
                     });
                 if !replaceable {
                     return Err(std::io::Error::other(format!(
-                        "{} is not a dangling Hex link",
+                        "{} is not a dangling Memoria link",
                         path.display()
                     )));
                 }
@@ -1161,7 +1161,7 @@ mod tests {
     }
 
     /// An agent runs what the skill shows, so every `hex vocabulary` line in
-    /// it is one this Hex's command line takes. The macOS command line is
+    /// it is one this Memoria's command line takes. The macOS command line is
     /// the one checked: Linux and Windows parse the same control commands
     /// under their own top-level parsers.
     #[cfg(target_os = "macos")]
@@ -1277,7 +1277,7 @@ mod tests {
                 "another program"
             );
 
-            // A link to something that isn't Hex is foreign too.
+            // A link to something that isn't Memoria is foreign too.
             let (env, homebrew, _) = environment(&root, "link");
             let other = fake_hex(&root, "other-bin/hex");
             link_to(&other, &homebrew);
@@ -1290,7 +1290,7 @@ mod tests {
             let root = TempDir::new("no-clobber");
             let (env, homebrew, _) = environment(&root, "env");
 
-            // A live link to something that isn't Hex.
+            // A live link to something that isn't Memoria.
             let other = fake_hex(&root, "other-bin/hex");
             link_to(&other, &homebrew);
             assert!(link(&env, &homebrew).is_err());
@@ -1447,7 +1447,7 @@ mod tests {
         fn a_launch_never_touches_another_program_s_hex() {
             let root = TempDir::new("auto-foreign");
 
-            // A regular file in a folder Hex links into.
+            // A regular file in a folder Memoria links into.
             let (env, homebrew, usr_local) = environment(&root, "file");
             std::fs::create_dir_all(&homebrew).unwrap();
             std::fs::create_dir_all(&usr_local).unwrap();
@@ -1466,7 +1466,7 @@ mod tests {
             );
             assert!(!marker(&env).exists());
 
-            // A live link to something that isn't Hex.
+            // A live link to something that isn't Memoria.
             let (env, homebrew, _) = environment(&root, "link");
             let other = fake_hex(&root, "other-bin/hex");
             link_to(&other, &homebrew);
@@ -1476,7 +1476,7 @@ mod tests {
             );
             assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), other);
 
-            // A dangling link to something that isn't Hex.
+            // A dangling link to something that isn't Memoria.
             let (env, homebrew, _) = environment(&root, "dangling");
             let gone = root.path().join("gone/hex");
             link_to(&gone, &homebrew);

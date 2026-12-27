@@ -21,7 +21,7 @@ pub(crate) const MIC_UNITY_GAIN: u8 = 100;
 pub(crate) const SYSTEM_UNITY_GAIN: u8 = 100;
 pub(crate) const MAX_GAIN: u8 = 100;
 /// The fallback and character cap for editable recording filenames.
-pub(crate) const DEFAULT_FILE_STEM: &str = "Hex Recording";
+pub(crate) const DEFAULT_FILE_STEM: &str = "Memoria Recording";
 pub(crate) const MAX_FILE_STEM_CHARS: usize = 100;
 pub(crate) const OUTPUT_EXTENSION: &str = "mp4";
 

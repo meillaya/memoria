@@ -21,7 +21,7 @@ impl Feature {
                 "On Wayland, shortcuts bind through the compositor's xx-hotkey-v1 protocol where it offers it (Hyprland 0.57 and newer), else the shortcuts portal"
             }
             Self::LiveTyping => {
-                "On Wayland, show your words in the text box as you speak, then Hex types the text there"
+                "On Wayland, show your words in the text box as you speak, then Memoria types the text there"
             }
             Self::TerminalPaste => "Paste with Ctrl+Shift+V, for apps that ignore Ctrl+V",
             Self::KeyboardModelSwitching => {
@@ -129,26 +129,26 @@ impl Feature {
                 "Add a speech model file and use it where it is, without copying it, so several accounts can share one file"
             }
             Self::KQuantModels => {
-                "Add your own speech model files saved in smaller formats (Q6_K, Q5_K, or Q4_K). They take less space, but Hex hasn't checked them, so accuracy may vary."
+                "Add your own speech model files saved in smaller formats (Q6_K, Q5_K, or Q4_K). They take less space, but Memoria hasn't checked them, so accuracy may vary."
             }
             Self::PickerDownloaded => {
                 "Show only downloaded speech models in the list, with the space they take"
             }
             Self::SectionKeyAlone => {
-                "Use the key left of 1 on ISO keyboards, § or a dead key such as ^, alone as a shortcut. Hex takes it from every app while it's bound."
+                "Use the key left of 1 on ISO keyboards, § or a dead key such as ^, alone as a shortcut. Memoria takes it from every app while it's bound."
             }
             Self::MicrophoneKeyAlone => {
-                "Use the mic key in F5's spot on a Mac laptop keyboard as a shortcut; once set, Hex takes the key from other apps. If macOS's own Dictation still opens, change macOS's dictation shortcut in System Settings › Keyboard › Dictation."
+                "Use the mic key in F5's spot on a Mac laptop keyboard as a shortcut; once set, Memoria takes the key from other apps. If macOS's own Dictation still opens, change macOS's dictation shortcut in System Settings › Keyboard › Dictation."
             }
             Self::KeepRecordings => {
                 "Keep the audio of your dictations in History, so you can turn them into text again with another speech model"
             }
             Self::Appearance => "Use light or dark for the main window instead of the system's",
             Self::HideMenuBarIcon => {
-                "Hide Hex's menu bar icon; shortcuts keep working, and opening Hex again shows Settings"
+                "Hide Memoria's menu bar icon; shortcuts keep working, and opening Memoria again shows Settings"
             }
             Self::StartInMenuBar => {
-                "Open Hex's window only from the menu bar icon: a launch, from the Finder or at login, keeps the window closed even with the Dock icon shown. Setup and the first-run tour still open it (macOS)"
+                "Open Memoria's window only from the menu bar icon: a launch, from the Finder or at login, keeps the window closed even with the Dock icon shown. Setup and the first-run tour still open it (macOS)"
             }
             Self::GnomeClipboardRestore => {
                 "Put the previous clipboard back after a paste on GNOME Wayland, through the XWayland clipboard while XWayland is running"
@@ -178,28 +178,28 @@ impl Feature {
                 "Save the last 15 seconds of your screen with hex capture replay or capture.replay_hotkey; macOS shows the screen-recording dot the whole time it's on (macOS 27+)"
             }
             Self::CapsLockDictation => {
-                "Press Caps Lock to start and stop dictation; its light shows when Hex records and writes the text"
+                "Press Caps Lock to start and stop dictation; its light shows when Memoria records and writes the text"
             }
             Self::OpenCodeInWsl => {
                 "Use an OpenCode service running in your default WSL distribution for Modes rewriting and the Modes model picker; looking for it can start WSL"
             }
             Self::DropTranscribe => {
-                "Drop a WAV, MP3, AAC, M4A, MP4, MOV, AIFF, CAF, FLAC, OGG, Opus, WebM, or MKV file on the Hex window to save its transcript as a text file next to it"
+                "Drop a WAV, MP3, AAC, M4A, MP4, MOV, AIFF, CAF, FLAC, OGG, Opus, WebM, or MKV file on the Memoria window to save its transcript as a text file next to it"
             }
             Self::KeepCancelledWords => {
                 "Keep what you said in History, labeled Cancelled, when you cancel a dictation instead of discarding it (macOS)"
             }
             Self::ApiProcessing => {
-                "Let apps using Hex's local API ask for text with Global mode's replacements, corrections, rewriting, and transformations applied"
+                "Let apps using Memoria's local API ask for text with Global mode's replacements, corrections, rewriting, and transformations applied"
             }
             Self::ApiTimestamps => {
-                "Let apps using Hex's local API ask when each word or phrase starts and ends, as the speech model heard them"
+                "Let apps using Memoria's local API ask when each word or phrase starts and ends, as the speech model heard them"
             }
             Self::SpeakersOnly => {
                 "Apply \"While dictating\" only when sound plays through speakers; headphones are left alone"
             }
             Self::PauseMenu => {
-                "Add Pause Hex to the menu bar. While paused, Hex ignores its shortcuts so other apps get the keys"
+                "Add Pause Memoria to the menu bar. While paused, Memoria ignores its shortcuts so other apps get the keys"
             }
             Self::CalendarMenu => {
                 "Show your next calendar meetings in the menu bar menu. Choosing one with a call link opens it; that click doesn't start a recording (macOS, with Meetings on and a calendar connected)"
@@ -208,10 +208,10 @@ impl Feature {
                 "Calendar invitations you were sent but haven't accepted, declined, or marked maybe no longer count as meetings: they leave the upcoming list, the menu bar, reminders, and call matching. Meetings you organize, ones you accepted or marked maybe, and ones whose calendar doesn't report an answer either way are unchanged (macOS, with Meetings on and a calendar connected)"
             }
             Self::MeetCalendarAccount => {
-                "Join and Join & record on a reminder, and the menu bar's upcoming meetings, open a Google Meet call in the Google account of the event's calendar, so a browser signed in to several accounts picks the right one. It only chooses among accounts signed in to the same browser profile. When Hex can't tell the account's address, or for other call services, the link opens unchanged (macOS, with Meetings on and a calendar connected)"
+                "Join and Join & record on a reminder, and the menu bar's upcoming meetings, open a Google Meet call in the Google account of the event's calendar, so a browser signed in to several accounts picks the right one. It only chooses among accounts signed in to the same browser profile. When Memoria can't tell the account's address, or for other call services, the link opens unchanged (macOS, with Meetings on and a calendar connected)"
             }
             Self::VoicePrompt => {
-                "Say \"rewrite this\" and then what you want. Hex redoes the text with the mode's AI model."
+                "Say \"rewrite this\" and then what you want. Memoria redoes the text with the mode's AI model."
             }
             Self::CursorContext => {
                 "The mode's OpenCode rewrite uses the text around the cursor to spell names and terms right and fit where it pastes. That text goes to the mode's model, which may be a cloud provider; password fields are never read"
@@ -253,13 +253,13 @@ impl Feature {
                 "While a finished capture's capsule shows Paste (no suggestion, no sessions, or OpenCode not running) and no list is open, the Annotate shortcut pastes the capture into the app in front as clicking Paste does; the next press records, and a capsule with a suggestion still opens the search (macOS and Windows)"
             }
             Self::AnnotateLastSession => {
-                "When you pick a session for a capture, Hex remembers it for that site, terminal folder, or app, and the next capture of the same one within a day lists that session first as a suggestion. Nothing is sent on its own, a saved rule still decides first, and Undo forgets the pick. The picks stay on this computer in Hex's data folder"
+                "When you pick a session for a capture, Memoria remembers it for that site, terminal folder, or app, and the next capture of the same one within a day lists that session first as a suggestion. Nothing is sent on its own, a saved rule still decides first, and Undo forgets the pick. The picks stay on this computer in Memoria's data folder"
             }
             Self::AnnotateRepeatSend => {
-                "After you pick a session for a capture, the next capture of the same site, terminal folder, or app within five minutes is sent to that session when the Undo countdown ends, marked Same as last. Each send keeps the run going for another five minutes. Undo takes the capture back and ends the run, and a saved rule still decides first. The picks stay on this computer in Hex's data folder"
+                "After you pick a session for a capture, the next capture of the same site, terminal folder, or app within five minutes is sent to that session when the Undo countdown ends, marked Same as last. Each send keeps the run going for another five minutes. Undo takes the capture back and ends the run, and a saved rule still decides first. The picks stay on this computer in Memoria's data folder"
             }
             Self::AnnotateArrowSuggestions => {
-                "When a capture finishes and Hex has sessions to offer, the capsule opens with up to five of them, most likely first and the best one highlighted. Up and Down move the highlight, Return sends the capture there, Shift-Return also saves a rule, and Escape or a click elsewhere folds the list. While the list is open those keys go to Hex and not to the app in front; everything else you type still reaches the app (macOS)"
+                "When a capture finishes and Memoria has sessions to offer, the capsule opens with up to five of them, most likely first and the best one highlighted. Up and Down move the highlight, Return sends the capture there, Shift-Return also saves a rule, and Escape or a click elsewhere folds the list. While the list is open those keys go to Memoria and not to the app in front; everything else you type still reaches the app (macOS)"
             }
             Self::Signature => {
                 "Each normal dictation pastes with your signature on its own line at the end, and Paste Last and History keep the same text; not added to raw, printed, or API output"
@@ -283,16 +283,16 @@ impl Feature {
                 "An offered, calendar, or by-hand call recording stops on its own 30 s after its call app leaves the microphone, as Always record's Stop when the call ends does, which still governs Always record; a recording started by hand watches the one call app holding the microphone when it starts"
             }
             Self::MeetingApiStatus => {
-                "Let apps using Hex's local API read a recording meeting's microphone and system audio levels and when it started, and how much of the recording the final transcript has covered after you stop; no audio or transcript text is shared"
+                "Let apps using Memoria's local API read a recording meeting's microphone and system audio levels and when it started, and how much of the recording the final transcript has covered after you stop; no audio or transcript text is shared"
             }
             Self::ClipboardPhrase => {
-                "Each time you say the phrase in a normal dictation (\"my clipboard\" by default, at least two words), Hex puts the clipboard's text there in double quotes after processing and before it pastes, and Paste Last and History keep the same text. An empty clipboard leaves the words as spoken; raw and API output are left alone"
+                "Each time you say the phrase in a normal dictation (\"my clipboard\" by default, at least two words), Memoria puts the clipboard's text there in double quotes after processing and before it pastes, and Paste Last and History keep the same text. An empty clipboard leaves the words as spoken; raw and API output are left alone"
             }
             Self::MeetingMicrophoneMute => {
-                "Mute Hex's microphone while a meeting records, from the recording capsule, the Meetings pane, or the menu bar: the call's audio keeps recording and transcribing, and the microphone's packets stay in place as silence until you unmute (macOS)"
+                "Mute Memoria's microphone while a meeting records, from the recording capsule, the Meetings pane, or the menu bar: the call's audio keeps recording and transcribing, and the microphone's packets stay in place as silence until you unmute (macOS)"
             }
             Self::MeetingImportCli => {
-                "hex meetings import <file> hands a WAV, M4A, MP3, AIFF, or CAF file to the running Hex, which imports it exactly as Meetings › Import audio… does: transcribed locally with your speech model, then summarized and exported like any meeting. --title names the meeting, --started-at places it in the list (the file's creation time by default), and --json prints the new meeting's id. Off, only the Import audio… button imports (macOS)"
+                "hex meetings import <file> hands a WAV, M4A, MP3, AIFF, or CAF file to the running Memoria, which imports it exactly as Meetings › Import audio… does: transcribed locally with your speech model, then summarized and exported like any meeting. --title names the meeting, --started-at places it in the list (the file's creation time by default), and --json prints the new meeting's id. Off, only the Import audio… button imports (macOS)"
             }
             Self::MeetingPause => {
                 "Pause a meeting recording from its capsule without ending it: until Resume, both the microphone and the call's audio stay in place as silence, so nothing said reaches the transcript, and the recording carries on as one meeting with one transcript (macOS)"
@@ -310,19 +310,19 @@ impl Feature {
                 "With Screenshots on, holding Shift by itself during a screen recording draws short-lived ink wherever the pointer moves over the recorded area, as Annotate does, with no click needed. Releasing Shift ends the line, which fades shortly after. Shift with a click and drag and the Draw button work as before. Off, Shift ink needs a click and drag (macOS)"
             }
             Self::HideMeetingMenuBarTimer => {
-                "Show only Hex's recording icon in the menu bar while a meeting records, without the elapsed time beside it; the menu still shows the elapsed time (macOS)"
+                "Show only Memoria's recording icon in the menu bar while a meeting records, without the elapsed time beside it; the menu still shows the elapsed time (macOS)"
             }
             Self::DictationMenu => {
                 "Add Start Dictation to the menu bar, which reads Stop Dictation while a dictation records. It does what the dictation shortcut and hex dictation toggle do, into the app that was in front, with the same sounds and indicator (macOS)"
             }
             Self::LiquidGlassHud => {
-                "Give the dictation HUD and Hex's other floating panels (the meeting capsules, Annotate's capsule and session list, the Paste Last picker, the screenshot card, and the voice remote echo) one smoked Liquid Glass shell with a hairline edge. The HUD appears at once when recording starts, and a hover control locks a held dictation hands-free and finishes it once locked; processing stays stock (macOS)"
+                "Give the dictation HUD and Memoria's other floating panels (the meeting capsules, Annotate's capsule and session list, the Paste Last picker, the screenshot card, and the voice remote echo) one smoked Liquid Glass shell with a hairline edge. The HUD appears at once when recording starts, and a hover control locks a held dictation hands-free and finishes it once locked; processing stays stock (macOS)"
             }
             Self::VoiceRemote => {
                 "Run short standalone spoken commands such as \"scroll down\", \"scroll to bottom\", \"go to <session>\", and \"go back\" silently without touching the clipboard or moving the pointer, with a brief HUD echo (macOS, developer builds)"
             }
             Self::MeetingRadar => {
-                "Mute a call's playback to your ears from the recording indicator while Hex keeps recording and transcribing, and show a quiet alert card when remote speakers mention your watched names or topics (labs.meeting_radar_terms, macOS, developer builds)"
+                "Mute a call's playback to your ears from the recording indicator while Memoria keeps recording and transcribing, and show a quiet alert card when remote speakers mention your watched names or topics (labs.meeting_radar_terms, macOS, developer builds)"
             }
             Self::MeetingShortcut => {
                 "Start a meeting recording when idle, or stop and transcribe the active one, with a keyboard shortcut (meetings.hotkey)"
@@ -334,7 +334,7 @@ impl Feature {
                 "General › Sounds lists Rise and fall: Soft tone's rising start, a stop falling from A4 to E4 an octave under Soft tone's, and Classic keys' cancel and error, with no done sound. Turning it on changes no sounds until you choose the set; off, a saved Rise and fall plays Classic keys and stays chosen for when it is back on"
             }
             Self::ClassicIndicator => {
-                "Draw the dictation indicator as Hex's classic slim red recording bar, morphing into a small blue or violet orb while transcribing and processing; off, the dot indicator draws as usual"
+                "Draw the dictation indicator as Memoria's classic slim red recording bar, morphing into a small blue or violet orb while transcribing and processing; off, the dot indicator draws as usual"
             }
             Self::KeepBluetoothMicWarm => {
                 "Keep a Bluetooth headset's microphone open between dictations on macOS so recording starts right away without profile switching; headset audio quality stays active while the microphone is open"
@@ -349,13 +349,13 @@ impl Feature {
                 "Capture dictation audio directly from connected AirPods over Bluetooth L2CAP/DoAP on Linux, keeping stereo A2DP playback active, preserving pre-press speech from AirPods hardware memory, and restoring stem media controls after release; off, zero background sockets or threads run (Linux)"
             }
             Self::AirpodsStereo => {
-                "On macOS 26 or later, with supported AirPods that expose Stereo HFP, keep them in 48 kHz stereo while Hex uses their microphone to dictate instead of switching output to call-quality mono, and hold the microphone transport warm so recording starts sooner. Activation is capability-gated and also attempted while audio is playing. Hex verifies a settled 48 kHz link before opening the microphone; if the headset cannot provide it, Hex releases the upgrade and uses the default profile. macOS's orange microphone indicator shows while the warm transport is held. Output volume and balance carry across each switch, and Hex returns the AirPods to standard playback when dictation goes idle, on sleep, or on quit. With \"avoid Bluetooth microphone\" on (the default) it activates only when AirPods are the chosen or resolved microphone, for example with the lid closed. Spatial Audio is off while the lab is active, and squeezing a single stem acts as mute. Off, Hex behaves as before (macOS)"
+                "On macOS 26 or later, with supported AirPods that expose Stereo HFP, keep them in 48 kHz stereo while Memoria uses their microphone to dictate instead of switching output to call-quality mono, and hold the microphone transport warm so recording starts sooner. Activation is capability-gated and also attempted while audio is playing. Memoria verifies a settled 48 kHz link before opening the microphone; if the headset cannot provide it, Memoria releases the upgrade and uses the default profile. macOS's orange microphone indicator shows while the warm transport is held. Output volume and balance carry across each switch, and Memoria returns the AirPods to standard playback when dictation goes idle, on sleep, or on quit. With \"avoid Bluetooth microphone\" on (the default) it activates only when AirPods are the chosen or resolved microphone, for example with the lid closed. Spatial Audio is off while the lab is active, and squeezing a single stem acts as mute. Off, Memoria behaves as before (macOS)"
             }
             Self::MeetingLifecycleEvents => {
-                "For apps using Hex's local API: hex status and /control also name a transcribing meeting by its id (a recording or stopping one is always named), and GET /meetings/events?events=lifecycle also sends meeting.starting, meeting.started, meeting.stopping, meeting.transcribing, meeting.discarded, and meeting.failed beside meeting.finished. Only ids leave Hex, never a title, path, transcript, error, or audio. Off, status and the events stream are as before"
+                "For apps using Memoria's local API: hex status and /control also name a transcribing meeting by its id (a recording or stopping one is always named), and GET /meetings/events?events=lifecycle also sends meeting.starting, meeting.started, meeting.stopping, meeting.transcribing, meeting.discarded, and meeting.failed beside meeting.finished. Only ids leave Memoria, never a title, path, transcript, error, or audio. Off, status and the events stream are as before"
             }
             Self::MeetingTags => {
-                "Add, change, or remove your own tags on any finished recording from its detail, older meetings included. Typing suggests tags you used before, and a tag that doesn't exist yet is added right there. The Recordings list gains a tag filter beside search, and search matches tags too. Tags are also written to the exported Markdown as YAML frontmatter (tags:), while Hex still owns the file or merges only that key into one you edited. Off, the pane and new exports are as before, and tags already saved stay in each recording"
+                "Add, change, or remove your own tags on any finished recording from its detail, older meetings included. Typing suggests tags you used before, and a tag that doesn't exist yet is added right there. The Recordings list gains a tag filter beside search, and search matches tags too. Tags are also written to the exported Markdown as YAML frontmatter (tags:), while Memoria still owns the file or merges only that key into one you edited. Off, the pane and new exports are as before, and tags already saved stay in each recording"
             }
             Self::MeetingRetranscribe => {
                 "Meetings › ⋯ › Transcribe again runs a meeting's saved audio through your speech model once more, in a language you pick, for a meeting recorded with the wrong language, or as the retry for a meeting whose transcription failed, which then gets its transcript and is marked finished. The model already loaded for dictation does the work between dictations, so dictation keeps priority. The transcript it replaces, with its summary and chapters, is kept as Previous until the meeting expires, and Restore previous transcript swaps them back. The new transcript rebuilds speaker names, clears the summary and chapters it no longer matches (a summary is written again when meetings are summarized automatically), and updates the exported Markdown unless you edited it. Only while the meeting's audio is still kept. Also hex meetings retranscribe. Off, meetings are transcribed once as before"
@@ -376,7 +376,7 @@ impl Feature {
                 "Give each extra dictation shortcut its own mode, so its dictations use that mode's vocabulary, replacements, and rewrite instead of the ones matching the app in front"
             }
             Self::SpeakerVoiceNames => {
-                "With Speaker names and Labs › Speaker diarization both on, Hex still tells voices apart after the call app named someone. When the lines the call app named in one voice are almost all the same person, that voice's other lines take their name instead of Them. A voice whose named lines disagree gets no name, other voices show as Speaker 1, Speaker 2, and so on, overlapping speech stays Them, and lines the call app named keep that name. Voices are matched in memory within one meeting and never saved. Off, a meeting where the call app named anyone is not split by voice (macOS and Windows)"
+                "With Speaker names and Labs › Speaker diarization both on, Memoria still tells voices apart after the call app named someone. When the lines the call app named in one voice are almost all the same person, that voice's other lines take their name instead of Them. A voice whose named lines disagree gets no name, other voices show as Speaker 1, Speaker 2, and so on, overlapping speech stays Them, and lines the call app named keep that name. Voices are matched in memory within one meeting and never saved. Off, a meeting where the call app named anyone is not split by voice (macOS and Windows)"
             }
             Self::SpeakerDiarization => {
                 "Tell remote speakers apart by voice in any recorded call or imported audio as Speaker 1, Speaker 2, and so on, using local voice clustering on this device. Voices are matched strictly in memory within one meeting and discarded when done; no voiceprints are saved or reused. Named call-app speakers still take priority when available. Off, unattributed remote turns stay Them"
@@ -395,7 +395,7 @@ impl Feature {
             }
             Self::Translate => "Translate your speech into another language.",
             Self::WindowsProxySignIn => {
-                "When an HTTP proxy answers a model download, update check, or transformation fetch with 407 and offers Negotiate or NTLM, Hex signs in to that proxy as the signed-in Windows user (Kerberos or NTLM, as Windows chooses) and retries the CONNECT, like a browser or PowerShell's -ProxyUseDefaultCredentials. Only the proxy receives the sign-in, never the destination; nothing is stored or logged, and certificate checks are unchanged. A proxy URL with its own user name, an HTTPS proxy, and a proxy that doesn't ask are handled as before (Windows)"
+                "When an HTTP proxy answers a model download, update check, or transformation fetch with 407 and offers Negotiate or NTLM, Memoria signs in to that proxy as the signed-in Windows user (Kerberos or NTLM, as Windows chooses) and retries the CONNECT, like a browser or PowerShell's -ProxyUseDefaultCredentials. Only the proxy receives the sign-in, never the destination; nothing is stored or logged, and certificate checks are unchanged. A proxy URL with its own user name, an HTTPS proxy, and a proxy that doesn't ask are handled as before (Windows)"
             }
             Self::LocalOcr => {
                 "Read text from the focused window screenshot with local OCR and add it as dictation context. On Linux this works on X11, Sway 1.12+ or compatible wlroots, and KDE; GNOME, Hyprland, Niri, and unknown desktops are unsupported. On macOS, this requires Screen Recording permission"

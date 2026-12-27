@@ -1710,7 +1710,7 @@ impl CaptureHost {
     /// Why no capture can start now, besides one already recording.
     fn refuse_start(&self) -> Option<ControlReply> {
         if self.finisher.is_none() {
-            return Some(ControlReply::error("busy", "Hex is stopping"));
+            return Some(ControlReply::error("busy", "Memoria is stopping"));
         }
         let writing = lock(&self.outcomes).finishing_count();
         (writing >= MAX_FINISHING).then(|| {
@@ -1763,14 +1763,14 @@ impl CaptureHost {
             permissions::report_capture(need, clip);
             return Ok(ControlReply::error(
                 "permission",
-                format!("{} is off for Hex", need.name()),
+                format!("{} is off for Memoria", need.name()),
             ));
         }
         let Some((jobs, _)) = &self.finisher else {
             if clip && !cfg!(test) {
                 crate::feedback::play(crate::feedback::Tone::Error);
             }
-            return Ok(ControlReply::error("busy", "Hex is stopping"));
+            return Ok(ControlReply::error("busy", "Memoria is stopping"));
         };
         self.ended.retain(|collector| !collector.is_finished());
         // Recordings stage independently of Annotate's capture folder; only
@@ -2023,7 +2023,7 @@ pub fn scrawl_running() -> bool {
     false
 }
 
-/// Asks Scrawl's own app to quit, as "Use Hex for annotations" does.
+/// Asks Scrawl's own app to quit, as "Use Memoria for annotations" does.
 #[cfg(target_os = "macos")]
 pub fn quit_scrawl() {
     use objc2_app_kit::NSRunningApplication;
@@ -2380,7 +2380,7 @@ pub enum CaptureControl {
 #[cfg(target_os = "macos")]
 pub fn send_to_listener(control: CaptureControl) -> Result<()> {
     use crate::recognition::RecognitionControl;
-    let runtime = crate::macos_rune::runtime().ok_or_else(|| eyre!("Hex is starting"))?;
+    let runtime = crate::macos_rune::runtime().ok_or_else(|| eyre!("Memoria is starting"))?;
     let (reply, _) = mpsc::sync_channel(1);
     runtime
         .recognition(match control {
@@ -2404,9 +2404,9 @@ pub fn send_to_listener(control: CaptureControl) -> Result<()> {
         .lock()
         .unwrap_or_else(|error| error.into_inner())
         .as_ref()
-        .ok_or_else(|| eyre!("Hex is not listening"))?
+        .ok_or_else(|| eyre!("Memoria is not listening"))?
         .try_send(control)
-        .map_err(|_| eyre!("Hex is busy; try again"))?;
+        .map_err(|_| eyre!("Memoria is busy; try again"))?;
     #[cfg(target_os = "linux")]
     crate::linux::dictation::wake();
     Ok(())

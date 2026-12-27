@@ -11,7 +11,7 @@ use super::super::recording::state::{AudioSource, EditState, Layers, Visibility}
 use super::super::{Clip, Dest, Editor, SendList, Sessions, Shot, view};
 use crate::rune_ui::offscreen;
 
-const STEM: &str = "Hex Recording 2026-12-18 at 16.19.04";
+const STEM: &str = "Memoria Recording 2026-12-18 at 16.19.04";
 const PIXELS: [u32; 2] = [880, 462];
 const DURATION: u64 = 4_500_000;
 const FPS: u32 = 60;
@@ -106,7 +106,7 @@ fn peaks(lane: usize) -> Vec<f32> {
 
 fn destinations() -> SendList {
     let items = [
-        ("Hex editor", "hex"),
+        ("Memoria editor", "hex"),
         ("Fix the picker crosshair", "hex"),
         ("Review audio levels", "hex"),
         ("Timeline interactions", "design"),

@@ -199,7 +199,7 @@ pub enum Input {
         relaunch_allowed: bool,
     },
     Reopen,
-    /// "Restart Hex" once every permission is on and one waits for it.
+    /// "Restart Memoria" once every permission is on and one waits for it.
     Restart,
     /// A relaunch requested by the tour could not start, so Restart or Reopen
     /// stays available.
@@ -657,8 +657,8 @@ fn grantable(state: PermissionState) -> bool {
 /// whose stale TCC rows can shadow or confuse grants for `anomaly.hex`.
 pub const LEGACY_MAC_BUNDLE_IDS: [&str; 3] = [
     "com.kitlangton.hex2",
-    "com.kitlangton.Hex",
-    "com.kitlangton.Hex.debug",
+    "com.kitlangton.Memoria",
+    "com.kitlangton.Memoria.debug",
 ];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -1250,7 +1250,7 @@ pub fn status_with_transcription_model(transcription_model: bool) -> SetupStatus
     }
 }
 
-/// Windows Settings' "Where Hex turns the microphone on".
+/// Windows Settings' "Where Memoria turns the microphone on".
 #[cfg(target_os = "windows")]
 pub const WINDOWS_MICROPHONE_SETTINGS: &str = "ms-settings:privacy-microphone";
 
@@ -2369,7 +2369,7 @@ mod tests {
         assert_eq!(
             accessibility_state(false, true, true),
             PermissionState::NeedsSettings,
-            "27.3: AX trust no longer proves Hex may post ⌘V"
+            "27.3: AX trust no longer proves Memoria may post ⌘V"
         );
         assert_eq!(
             accessibility_state(true, false, true),
@@ -2401,7 +2401,7 @@ mod tests {
         // keeps its launch-time answer, so only a restart can read the grant.
         flow.set_accessibility_stale(true);
         assert_eq!(flow.view().accessibility, ItemStatus::Restart);
-        assert!(flow.view().restart, "Restart Hex is the way forward");
+        assert!(flow.view().restart, "Restart Memoria is the way forward");
         assert_eq!(
             flow.on(Input::Grant(SetupItem::Accessibility)),
             Effect::ShowGuide(PermissionKind::Accessibility),
@@ -2441,7 +2441,10 @@ mod tests {
         after.set_post_event_restart_done(false);
         after.set_accessibility_stale(true);
         assert_eq!(after.view().accessibility, ItemStatus::Restart);
-        assert!(after.view().restart, "a new cycle offers Restart Hex again");
+        assert!(
+            after.view().restart,
+            "a new cycle offers Restart Memoria again"
+        );
     }
 
     #[test]
@@ -2538,8 +2541,8 @@ mod tests {
             LEGACY_MAC_BUNDLE_IDS,
             [
                 "com.kitlangton.hex2",
-                "com.kitlangton.Hex",
-                "com.kitlangton.Hex.debug"
+                "com.kitlangton.Memoria",
+                "com.kitlangton.Memoria.debug"
             ]
         );
         assert_eq!(default_mac_bundle_id(None), "anomaly.hex");
@@ -2719,7 +2722,10 @@ mod tests {
             "in-flight relaunch suppresses double-click"
         );
         assert_eq!(setup.on(Input::RelaunchFailed), Effect::None);
-        assert!(setup.view().restart, "failed relaunch restores Restart Hex");
+        assert!(
+            setup.view().restart,
+            "failed relaunch restores Restart Memoria"
+        );
         assert!(!setup.view().reopen);
         assert_eq!(setup.on(Input::Restart), Effect::Relaunch);
 

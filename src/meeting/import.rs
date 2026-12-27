@@ -79,7 +79,7 @@ pub(crate) fn import(request: &ImportRequest) -> Result<MeetingManifest> {
         sync_file(&marker)?;
         sync_directory(&directory)?;
         if crate::desktop::process_exit::quitting() {
-            return Err(eyre!("Hex is quitting; the audio was not imported"));
+            return Err(eyre!("Memoria is quitting; the audio was not imported"));
         }
         let decoded = directory.join("system.importing.wav");
         decode(source, &decoded)?;
@@ -173,7 +173,7 @@ pub(crate) fn import(request: &ImportRequest) -> Result<MeetingManifest> {
         write_manifest(&directory, &manifest)?;
         tracing::info!(
             meeting = id,
-            "Hex quit before an imported transcript ran; it finishes at the next launch"
+            "Memoria quit before an imported transcript ran; it finishes at the next launch"
         );
         return Ok(manifest);
     }
@@ -241,7 +241,7 @@ fn decode_in_pieces(input: &Path, output: &Path) -> Result<()> {
     let mut wrote = false;
     while let Some(piece) = pieces.next().map_err(|error| eyre!("{error:?}"))? {
         if crate::desktop::process_exit::quitting() {
-            return Err(eyre!("Hex is quitting; the audio was not imported"));
+            return Err(eyre!("Memoria is quitting; the audio was not imported"));
         }
         for sample in &piece {
             writer.write_sample(*sample)?;
@@ -283,7 +283,7 @@ extern "C" fn hex_is_quitting() -> c_int {
 
 fn take_error(error: *mut c_char) -> color_eyre::Report {
     if error.is_null() {
-        return eyre!("Hex could not read this audio file");
+        return eyre!("Memoria could not read this audio file");
     }
     // SAFETY: the bridge answers a NUL-terminated string it allocated.
     let message = unsafe { CStr::from_ptr(error) }

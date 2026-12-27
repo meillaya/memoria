@@ -18,7 +18,7 @@ vendor: Anomaly
 homepage: https://anoma.ly/hex
 license: MIT
 description: |-
-  Hex voice dictation: hold a key, speak, and it types.
+  Memoria voice dictation (Hex fork): hold a key, speak, and it types.
   Local speech recognition with optional voice commands (Linux beta).
 contents:
   - src: hex
@@ -122,4 +122,4 @@ overrides:
       - xdg-utils
 rpm:
   group: Applications/Productivity
-  summary: Hex voice dictation by Anomaly
+  summary: Memoria voice dictation

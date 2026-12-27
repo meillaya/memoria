@@ -690,7 +690,7 @@ enum DriverLocation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum DriverCandidate {
     Missing,
-    /// Present, but Hex will not install it, and why.
+    /// Present, but Memoria will not install it, and why.
     Invalid(String),
     Installable,
 }
@@ -817,7 +817,7 @@ fn running_bundle_contents() -> Option<PathBuf> {
 ///
 /// A bundle copy that is present but unusable fails the install instead of
 /// falling through: the cache is user-writable, so a damaged or tampered
-/// in-bundle driver must never make Hex install a different one with
+/// in-bundle driver must never make Memoria install a different one with
 /// administrator privileges. A shipped (stable or dev channel) build never
 /// installs the cache at all.
 fn select_driver_candidate(
@@ -867,7 +867,7 @@ fn driver_candidates(
 }
 
 /// The driver bundle `install_driver_async` copies into the HAL folder, or why
-/// there is none Hex will install. This is the one path that checks code
+/// there is none Memoria will install. This is the one path that checks code
 /// signatures, on the install worker and before the admin prompt.
 fn bundled_driver_path() -> Result<PathBuf, String> {
     let shipped = shipped_build();

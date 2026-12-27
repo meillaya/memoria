@@ -157,7 +157,7 @@ pub(super) fn retention_rows(ui: &Ui, p: Paint) -> Vec<El> {
         .and_then(|selected| days.into_iter().find(|(value, _, _)| *value == selected))
     {
         let label = crate::desktop::i18n::tr_fill(
-            "Shorten history to {}? Hex deletes older private copies and hides older recordings.",
+            "Shorten history to {}? Memoria deletes older private copies and hides older recordings.",
             duration,
         );
         rows.push(
@@ -204,7 +204,7 @@ pub(super) fn history_rows(ui: &Ui, p: Paint) -> Vec<El> {
         "screenshot-history-enabled",
         tr("Keep capture history"),
         Some(tr(
-            "Hex keeps up to 500 screenshots (512 MiB) and separate microphone and system audio tracks on this Mac for editing. Saved recordings stay listed even when Screen recording is off.",
+            "Memoria keeps up to 500 screenshots (512 MiB) and separate microphone and system audio tracks on this Mac for editing. Saved recordings stay listed even when Screen recording is off.",
         )),
         s.history_enabled,
         super::toggle_history,

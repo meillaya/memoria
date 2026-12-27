@@ -43,10 +43,10 @@ let
 in
 {
   options.programs.hex = {
-    enable = lib.mkEnableOption "Hex local voice dictation";
+    enable = lib.mkEnableOption "Memoria local voice dictation (Hex fork)";
     package = lib.mkOption {
       type = lib.types.package;
-      description = "Hex package to install.";
+      description = "Memoria package to install (the Hex fork).";
     };
     autostart = lib.mkEnableOption "Hex startup with the graphical session";
     systemdTarget = lib.mkOption {
@@ -71,8 +71,8 @@ in
       '';
       description = ''
         Settings applied on every activation, keyed as `hex settings list`
-        names them. Declared keys overwrite Hex's values; settings changed in
-        the window that aren't declared here keep their values. A running Hex
+        names them. Declared keys overwrite Memoria's values; settings changed in
+        the window that aren't declared here keep their values. A running Memoria
         adopts them at once; otherwise they are written to settings.json.
       '';
     };
@@ -110,22 +110,22 @@ in
           "x86_64-linux"
           "aarch64-linux"
         ];
-        message = "The Hex Nix package supports x86_64-linux and aarch64-linux only.";
+        message = "The Memoria Nix package supports x86_64-linux and aarch64-linux only.";
       }
     ];
     home.packages = [ cfg.package ];
-    # After reloadSystemd, so a restarted Hex is the one that answers.
+    # After reloadSystemd, so a restarted Memoria is the one that answers.
     home.activation.hexSettings = lib.mkIf (settings != { }) (
       lib.hm.dag.entryAfter [ "reloadSystemd" ] ''
         if ! run ${pkgs.coreutils}/bin/env HEX_APPLICATION_SUPPORT_DIR=${lib.escapeShellArg supportDir} \
           ${lib.getExe cfg.package} settings apply ${json.generate "hex-settings.json" settings}; then
-          warnEcho "Hex didn't apply programs.hex.settings; see the message above."
+          warnEcho "Memoria didn't apply programs.hex.settings; see the message above."
         fi
       ''
     );
     systemd.user.services.hex = {
       Unit = {
-        Description = "Hex local voice dictation";
+        Description = "Memoria local voice dictation";
         After = [ cfg.systemdTarget ];
         PartOf = [ cfg.systemdTarget ];
       };
@@ -146,7 +146,7 @@ in
     };
     # Type=exec, so a switch never waits on the download.
     systemd.user.services.hex-model = lib.mkIf cfg.installModel {
-      Unit.Description = "Download Hex's selected transcription model";
+      Unit.Description = "Download Memoria's selected transcription model";
       Service = {
         Type = "exec";
         ExecStart = lib.getExe installModel;

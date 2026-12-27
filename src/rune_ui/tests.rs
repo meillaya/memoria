@@ -264,7 +264,7 @@ fn an_unconfirmed_portal_shortcut_is_not_called_refused() {
     assert!(
         shown
             .iter()
-            .any(|text| text == "Your desktop assigns this key itself, so Hex can't confirm it")
+            .any(|text| text == "Your desktop assigns this key itself, so Memoria can't confirm it")
     );
     assert!(
         !shown
@@ -315,7 +315,11 @@ fn an_asked_update_check_says_how_it_went() {
             .any(|text| text == "Checking for updates…")
     );
     status(&mut rt, DesktopUpdateStatus::Current);
-    assert!(texts(&rt).iter().any(|text| text == "Hex is up to date"));
+    assert!(
+        texts(&rt)
+            .iter()
+            .any(|text| text == "Memoria is up to date")
+    );
     status(&mut rt, DesktopUpdateStatus::Failed);
     assert!(
         texts(&rt)
@@ -2695,13 +2699,13 @@ fn history_search_without_matches_says_so() {
         .reload(rt.state.settings.labs.history_stats);
     rt.invalidate();
     settle(&mut rt);
-    assert!(texts(&rt).iter().all(|text| text != "No dictations match"));
+    assert!(texts(&rt).iter().all(|text| text != "No matching items"));
     tap(&mut rt, "history-search");
     rt.paste("zebra");
     settle(&mut rt);
     assert!(rt.state.history.entries.is_empty());
     let texts = texts(&rt);
-    assert!(texts.iter().any(|text| text == "No dictations match"));
+    assert!(texts.iter().any(|text| text == "No matching items"));
     assert!(
         texts
             .iter()
@@ -4962,7 +4966,7 @@ fn onboarding_downloads_the_model_through_the_service() {
             ..
         }]
     ));
-    assert!(texts(&rt).contains(&"Setting up Hex".to_owned()));
+    assert!(texts(&rt).contains(&"Setting up Memoria".to_owned()));
     // The service finishes: the model is installed and the practice opens.
     rt.state.picker.installed = Some(vec![TranscriptionModelId::ParakeetUnifiedEnglish]);
     settle(&mut rt);
@@ -4973,7 +4977,7 @@ fn onboarding_downloads_the_model_through_the_service() {
     // The practice can be left with Done; Start using Hex closes onboarding.
     tap(&mut rt, "done");
     tap(&mut rt, "start-using-hex");
-    assert!(rt.state.tour.is_none(), "Start using Hex closes setup");
+    assert!(rt.state.tour.is_none(), "Start using Memoria closes setup");
     assert!(rt.state.first_run.is_none());
 }
 
@@ -4983,7 +4987,7 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
     assert!(rt.find("model-list").is_some());
     tap(&mut rt, "model1");
     // The service saves the pick and has the found file ready: the list
-    // stays, with no "Setting up Hex" download page.
+    // stays, with no "Setting up Memoria" download page.
     rt.state.settings.transcription = TranscriptionSelection {
         model: TranscriptionModelId::ParakeetV3,
         language: "en".into(),
@@ -4995,7 +4999,10 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
         shown.contains(&"Choose a speech model".to_owned()),
         "{shown:?}"
     );
-    assert!(!shown.contains(&"Setting up Hex".to_owned()), "{shown:?}");
+    assert!(
+        !shown.contains(&"Setting up Memoria".to_owned()),
+        "{shown:?}"
+    );
     assert!(
         shown.contains(&"Parakeet Unified English".to_owned()),
         "the rows stay"
@@ -5005,7 +5012,7 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
     settle(&mut rt);
     let s = rt.state.first_run.as_ref().unwrap();
     assert!(s.had_model, "a model here needs no download pill");
-    assert!(!texts(&rt).contains(&"Setting up Hex".to_owned()));
+    assert!(!texts(&rt).contains(&"Setting up Memoria".to_owned()));
     // Back returns to the list to change the pick.
     tap(&mut rt, "back");
     assert!(rt.find("model-list").is_some());
@@ -5325,7 +5332,7 @@ fn with_no_model_found_onboarding_downloads_the_recommended_model_with_no_list()
         let shown = texts(&rt);
         assert!(rt.find("model-list").is_none(), "{scene}: no model list");
         assert!(
-            shown.contains(&"Setting up Hex".to_owned()),
+            shown.contains(&"Setting up Memoria".to_owned()),
             "{scene}: {shown:?}"
         );
         assert!(
@@ -5403,7 +5410,7 @@ fn a_saved_microphone_that_still_opens_unlisted_stays_chosen() {
 
 #[test]
 fn a_closed_lid_names_the_input_standing_in_for_the_built_in_microphone() {
-    let note = "MacBook Pro Microphone is off while the lid is closed, so Hex listens to Studio Display Microphone";
+    let note = "MacBook Pro Microphone is off while the lid is closed, so Memoria listens to Studio Display Microphone";
     let field = microphone_value;
     let mut rt = runtime("mac-microphone-lid-closed", true, TALL_SIZE);
     assert_eq!(
@@ -5430,7 +5437,7 @@ fn a_closed_lid_names_the_input_standing_in_for_the_built_in_microphone() {
 
 #[test]
 fn a_passed_over_bluetooth_default_names_the_input_in_use() {
-    let note = "Alex Pods is Bluetooth, so Hex listens to MacBook Pro Microphone";
+    let note = "Alex Pods is Bluetooth, so Memoria listens to MacBook Pro Microphone";
     let mut rt = runtime("mac-microphone-bluetooth", true, TALL_SIZE);
     assert_eq!(
         a11y_value(&rt, "microphone-control").as_deref(),
@@ -5450,7 +5457,7 @@ fn a_passed_over_bluetooth_default_names_the_input_in_use() {
 
 #[test]
 fn a_default_that_bypasses_the_sound_server_says_how_to_fix_it() {
-    let note = "Hex is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Hex.";
+    let note = "Memoria is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Memoria.";
     let mut rt = runtime("mac-microphone-bluetooth", true, TALL_SIZE);
     assert!(!texts(&rt).contains(&note.to_owned()));
     // Both a picked microphone and System default record from the card.

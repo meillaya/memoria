@@ -68,10 +68,32 @@ pub(super) fn paste_last(
 ) -> Result<()> {
     let last = current_last(last, history);
     let last = resolve_paste_last(last.as_ref(), None).map_err(|error| eyre!(error))?;
-    paster
-        .as_mut()
-        .map_err(|error| eyre!("{error:#}"))?
-        .paste_dictation(last.text(), false, last.standalone())
+    let paster = paster.as_mut().map_err(|error| eyre!("{error:#}"))?;
+    let policy = crate::app_settings::InsertionSettings::current();
+    if policy.enabled {
+        let current = crate::linux::context::focused_app();
+        match crate::linux::insertion::resolve(&policy, None, current.as_ref(), false) {
+            Some(crate::linux::insertion::Decision::Copy(reason)) => {
+                paster.copy(last.text())?;
+                crate::linux::notify::send(reason.message());
+                return Ok(());
+            }
+            Some(crate::linux::insertion::Decision::Type) => {
+                if paster.type_text(last.text()).is_err() {
+                    paster.copy(last.text())?;
+                    crate::linux::notify::send(
+                        crate::linux::insertion::CopyReason::TypeUnavailable.message(),
+                    );
+                }
+                return Ok(());
+            }
+            Some(crate::linux::insertion::Decision::Paste { shift }) => {
+                return paster.paste_dictation(last.text(), shift, last.standalone());
+            }
+            None => {}
+        }
+    }
+    paster.paste_dictation(last.text(), false, last.standalone())
 }
 
 /// Builds and queues one remote request on the output worker. A requested
@@ -186,6 +208,8 @@ pub(super) fn process_job(
             }
             PreparedTranscript::Ready(text) => text,
         };
+        let start_focus = context.start_focus();
+        let policy = crate::app_settings::InsertionSettings::current();
         let clipboard = paster.as_ref().ok().map(LinuxPaster::clipboard);
         let mut insert = |text: &str, plan: InsertPlan| -> Result<InsertResult> {
             let paster = paster.as_mut().map_err(|error| eyre!("{error:#}"))?;
@@ -198,7 +222,52 @@ pub(super) fn process_job(
                     })
                 }
                 InsertPlan::Paste { send, standalone } => {
-                    paster.paste_dictation(text, flavour.terminal_paste(), standalone)?;
+                    let decision = if policy.enabled {
+                        let current = crate::linux::context::focused_app();
+                        crate::linux::insertion::resolve(
+                            &policy,
+                            start_focus.as_ref(),
+                            current.as_ref(),
+                            flavour.terminal_paste(),
+                        )
+                    } else {
+                        None
+                    };
+                    match decision {
+                        Some(crate::linux::insertion::Decision::Copy(reason)) => {
+                            paster.copy(text)?;
+                            crate::linux::notify::send(reason.message());
+                            return Ok(InsertResult {
+                                sent: false,
+                                copied: true,
+                            });
+                        }
+                        Some(crate::linux::insertion::Decision::Type) => {
+                            if paster.type_text(text).is_ok() {
+                                if send {
+                                    paster.press_return()?;
+                                }
+                                return Ok(InsertResult {
+                                    sent: send,
+                                    copied: false,
+                                });
+                            }
+                            paster.copy(text)?;
+                            crate::linux::notify::send(
+                                crate::linux::insertion::CopyReason::TypeUnavailable.message(),
+                            );
+                            return Ok(InsertResult {
+                                sent: false,
+                                copied: true,
+                            });
+                        }
+                        Some(crate::linux::insertion::Decision::Paste { shift }) => {
+                            paster.paste_dictation(text, shift, standalone)?;
+                        }
+                        None => {
+                            paster.paste_dictation(text, flavour.terminal_paste(), standalone)?;
+                        }
+                    }
                     if send {
                         paster.press_return()?;
                     }

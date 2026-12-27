@@ -501,7 +501,7 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Block size", ["Rozmiar bloku", "块大小", "ブロックサイズ", "Blockgröße", "Tamaño del bloque", "Розмір блока"]),
     ("Blur radius", ["Promień rozmycia", "模糊半径", "ぼかしの半径", "Unschärferadius", "Radio de desenfoque", "Радіус розмиття"]),
     ("Diffusion", ["Rozproszenie", "扩散", "拡散", "Streuung", "Difusión", "Дифузія"]),
-    ("Custom hex color", ["Własny kolor hex", "自定义十六进制颜色", "カスタム HEX カラー", "Benutzerdefinierte Hex-Farbe", "Color hexadecimal personalizado", "Власний hex-колір"]),
+    ("Custom hex color", ["Własny kolor hex", "自定义十六进制颜色", "カスタム HEX カラー", "Benutzerdefinierte Memoria-Farbe", "Color hexadecimal personalizado", "Власний hex-колір"]),
     ("Apply color", ["Zastosuj kolor", "应用颜色", "色を適用", "Farbe anwenden", "Aplicar color", "Застосувати колір"]),
     ("Rectangle", ["Prostokąt", "矩形", "長方形", "Rechteck", "Rectángulo", "Прямокутник"]),
     ("Rounded", ["Zaokrąglony", "圆角", "角丸", "Abgerundet", "Redondeado", "Заокруглений"]),

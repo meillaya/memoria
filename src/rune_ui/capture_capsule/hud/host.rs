@@ -90,7 +90,7 @@ pub(crate) fn install<S: 'static>(
     let registration = Arc::new(Registration::new(register));
     let created = registration.clone();
     let (out, receiver) = sync_channel(QUEUE);
-    let spec = OverlaySpec::new("Hex recording controls", (1440.0, 900.0), view)
+    let spec = OverlaySpec::new("Memoria recording controls", (1440.0, 900.0), view)
         .options(options())
         .macos_level(LEVEL)
         .release_gpu_when_hidden()

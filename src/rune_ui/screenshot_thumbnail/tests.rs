@@ -21,7 +21,7 @@ pub(super) fn shot(size: [u32; 2]) -> Shot {
     );
     image.wait().unwrap();
     Shot {
-        path: PathBuf::from("/tmp/Hex Screenshot.png"),
+        path: PathBuf::from("/tmp/Memoria Screenshot.png"),
         image,
         size,
         full_size: Some(size),
@@ -62,7 +62,7 @@ fn golden_shot(size: [u32; 2], rgba: Vec<u8>) -> Shot {
         std::thread::yield_now();
     }
     Shot {
-        path: PathBuf::from("/tmp/Hex Screenshot.png"),
+        path: PathBuf::from("/tmp/Memoria Screenshot.png"),
         image,
         size,
         full_size: Some(size),
@@ -72,7 +72,7 @@ fn golden_shot(size: [u32; 2], rgba: Vec<u8>) -> Shot {
 }
 
 fn recording(mut shot: Shot) -> Shot {
-    shot.path = PathBuf::from("/tmp/Hex Recording.mov");
+    shot.path = PathBuf::from("/tmp/Memoria Recording.mov");
     shot.recording = Some(Recording {
         duration_ms: 12_400,
         bytes: Some(12_000_000),
@@ -84,7 +84,7 @@ fn recording(mut shot: Shot) -> Shot {
 
 fn silent_recording() -> Shot {
     let mut shot = desktop([720, 720], 0);
-    shot.path = PathBuf::from("/tmp/Hex Silent Recording.mov");
+    shot.path = PathBuf::from("/tmp/Memoria Silent Recording.mov");
     shot.recording = Some(Recording {
         duration_ms: 15_000,
         bytes: Some(867_000),

@@ -2,7 +2,7 @@ use super::*;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-const STEM: &str = "Hex Recording 2026-12-18 at 16.19.04";
+const STEM: &str = "Memoria Recording 2026-12-18 at 16.19.04";
 
 fn recording() -> EditState {
     EditState::new(STEM, 4_500_000, Vec::new(), 60, Some(AudioSource::Mixed))

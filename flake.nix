@@ -1,5 +1,5 @@
 {
-  description = "HEX local-first voice dictation";
+  description = "Memoria local-first voice dictation (Hex fork)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -27,12 +27,16 @@
         in
         {
           inherit hex;
+          memoria = hex;
           default = hex;
         }
       );
 
-      overlays.default = final: _prev: {
+      overlays.default = final: _prev: let
         hex = final.callPackage ./nix/package.nix { };
+      in {
+        inherit hex;
+        memoria = hex;
       };
 
       nixosModules.hex =
@@ -41,6 +45,7 @@
           imports = [ ./nix/module.nix ];
           programs.hex.package = nixpkgs.lib.mkDefault (package pkgs);
         };
+      nixosModules.memoria = self.nixosModules.hex;
       nixosModules.default = self.nixosModules.hex;
 
       homeManagerModules.hex =
@@ -49,7 +54,12 @@
           imports = [ ./nix/hm-module.nix ];
           programs.hex.package = nixpkgs.lib.mkDefault (package pkgs);
         };
+      homeManagerModules.memoria = self.homeManagerModules.hex;
       homeManagerModules.default = self.homeManagerModules.hex;
+
+      darwinModules.hex = ./nix/darwin-module.nix;
+      darwinModules.memoria = self.darwinModules.hex;
+      darwinModules.default = self.darwinModules.hex;
 
       devShells = forSystems (pkgs: {
         default = (package pkgs).devShell;

@@ -712,7 +712,7 @@ mod tests {
             None,
             &mut adapter,
             None,
-            "Sent from Hex",
+            "Sent from Memoria",
             true,
             false,
             false,
@@ -738,7 +738,7 @@ mod tests {
             Some(&history),
             &mut adapter,
             None,
-            "Sent from Hex",
+            "Sent from Memoria",
             true,
             false,
             false,
@@ -759,7 +759,7 @@ mod tests {
         for (target, expected_text, expected_signed, expected_plan) in [
             (
                 OutputTarget::Paste,
-                "ship it\nSent from Hex",
+                "ship it\nSent from Memoria",
                 true,
                 Some(InsertPlan::Paste {
                     send: false,
@@ -768,7 +768,7 @@ mod tests {
             ),
             (
                 OutputTarget::CopyOnlyPaste,
-                "ship it\nSent from Hex",
+                "ship it\nSent from Memoria",
                 true,
                 Some(InsertPlan::CopyOnly),
             ),
@@ -790,7 +790,7 @@ mod tests {
                 None,
                 &mut adapter,
                 None,
-                "Sent from Hex",
+                "Sent from Memoria",
                 true,
                 false,
                 false,
@@ -869,12 +869,12 @@ mod tests {
         for (target, expected_text, reads) in [
             (
                 OutputTarget::Paste,
-                "fix \"panic at main.rs:4\" now\nSent from Hex",
+                "fix \"panic at main.rs:4\" now\nSent from Memoria",
                 1,
             ),
             (
                 OutputTarget::CopyOnlyPaste,
-                "fix \"panic at main.rs:4\" now\nSent from Hex",
+                "fix \"panic at main.rs:4\" now\nSent from Memoria",
                 1,
             ),
             (OutputTarget::Print, "fix \"panic at main.rs:4\" now", 1),
@@ -891,7 +891,7 @@ mod tests {
                 None,
                 &mut adapter,
                 Some(crate::dictation::clipboard_phrase::DEFAULT_PHRASE),
-                "Sent from Hex",
+                "Sent from Memoria",
                 true,
                 false,
                 false,
@@ -977,7 +977,7 @@ mod tests {
             Some(&history),
             &mut adapter,
             None,
-            "Sent from Hex",
+            "Sent from Memoria",
             true,
             false,
             false,
@@ -988,12 +988,12 @@ mod tests {
         assert_eq!(error, "couldn't switch back");
         let (last, recorded) = adapter.remembered.pop().unwrap();
         assert!(recorded, "a failed paste is still kept in History");
-        assert_eq!(last.text(), "keep this\nSent from Hex");
+        assert_eq!(last.text(), "keep this\nSent from Memoria");
         assert!(last.standalone());
         let entries = history.recent(5);
         assert_eq!(entries.len(), 1);
         assert_eq!(Some(entries[0].id), last.entry());
-        assert_eq!(entries[0].final_text, "keep this\nSent from Hex");
+        assert_eq!(entries[0].final_text, "keep this\nSent from Memoria");
         assert_eq!(entries[0].kind, HistoryKind::Dictation);
 
         // A later dictation that pastes doesn't take the kept one's place.
@@ -1100,7 +1100,7 @@ mod tests {
             Some(&history),
             &mut adapter,
             None,
-            "Sent from Hex",
+            "Sent from Memoria",
             true,
             false,
             false,
@@ -1162,7 +1162,7 @@ mod tests {
             Some(&history),
             &mut translation,
             None,
-            "Sent from Hex",
+            "Sent from Memoria",
             true,
             true,
             true,

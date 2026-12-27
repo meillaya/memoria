@@ -1015,7 +1015,7 @@ mod tests {
     #[test]
     fn saved_terms_lead_the_shared_prompt_and_ocr_context_comes_after() {
         let saved = vec![
-            entry("Hex", &[]),
+            entry("Memoria", &[]),
             entry("OpenCode", &["open code"]),
             entry("Rune", &[]),
         ];
@@ -1023,18 +1023,18 @@ mod tests {
         let combined = prioritize_screen(&saved, &screen);
         assert_eq!(&combined[..saved.len()], saved.as_slice());
         let prompt = prompt_for(&combined, 500).unwrap();
-        assert!(prompt.starts_with("Hex, OpenCode, Rune"));
+        assert!(prompt.starts_with("Memoria, OpenCode, Rune"));
         assert!(prompt.contains("ScreenWord0"));
         assert_eq!(
             prompt_chars("qwen3_asr"),
             prompt_chars("whisper"),
             "Qwen3-ASR and Whisper share one prompt budget"
         );
-        let combined = compose_prompt(Some("Hex, OpenCode"), Some("screen text"), 500);
-        assert_eq!(combined.as_deref(), Some("Hex, OpenCode screen text"));
-        let bounded = compose_prompt(Some("Hex"), Some(&"字".repeat(600)), 500).unwrap();
+        let combined = compose_prompt(Some("Memoria, OpenCode"), Some("screen text"), 500);
+        assert_eq!(combined.as_deref(), Some("Memoria, OpenCode screen text"));
+        let bounded = compose_prompt(Some("Memoria"), Some(&"字".repeat(600)), 500).unwrap();
         assert_eq!(bounded.chars().count(), 500);
-        assert!(bounded.starts_with("Hex 字"));
+        assert!(bounded.starts_with("Memoria 字"));
     }
 
     #[test]

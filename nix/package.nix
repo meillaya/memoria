@@ -101,7 +101,7 @@ let
   );
 in
 rustPlatform.buildRustPackage (finalAttrs: {
-  pname = "hex";
+  pname = "memoria";
   version = (builtins.fromTOML (builtins.readFile ../Cargo.toml)).package.version;
 
   src = lib.fileset.toSource {
@@ -272,6 +272,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   postInstall = ''
     install -Dm644 ${../packaging/anomaly.hex.desktop} $out/share/applications/anomaly.hex.desktop
+    ln -s hex $out/bin/memoria
     install -Dm644 ${../THIRD_PARTY_NOTICES.md} $out/share/licenses/hex/THIRD_PARTY_NOTICES.md
     mkdir -p $out/share/icons
     cp -R ${../packaging/linux/icons/hicolor} $out/share/icons/hicolor
@@ -297,8 +298,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
   };
 
   meta = {
-    description = "Local-first voice dictation (Linux beta)";
-    homepage = "https://anoma.ly/hex/";
+    description = "Memoria local-first voice dictation (Hex fork; Linux beta)";
+    homepage = "https://github.com/anomalyco/memoria";
     license = lib.licenses.mit;
     mainProgram = "hex";
     platforms = [

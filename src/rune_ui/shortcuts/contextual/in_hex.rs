@@ -3,7 +3,7 @@
 use super::super::{Entry, Ui};
 use super::keys;
 
-const GROUP: &str = "In Hex";
+const GROUP: &str = "In Memoria";
 
 pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
     rows.push(Entry::new(
@@ -58,7 +58,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         rows.push(Entry::new(
             "shortcuts-hex-hide",
             GROUP,
-            "Hide Hex",
+            "Hide Memoria",
             "",
             keys::parts(&["⌘", "H"]),
             "hide hex window command h",
@@ -66,7 +66,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         rows.push(Entry::new(
             "shortcuts-hex-quit",
             GROUP,
-            "Quit Hex",
+            "Quit Memoria",
             "",
             keys::parts(&["⌘", "Q"]),
             "quit exit hex command q",
@@ -75,7 +75,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         rows.push(Entry::new(
             "shortcuts-hex-quit",
             GROUP,
-            "Quit Hex",
+            "Quit Memoria",
             "",
             keys::parts(&["Ctrl", "Q"]),
             "quit exit hex ctrl q",

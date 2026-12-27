@@ -144,7 +144,7 @@ fn saves_playable_movie_and_audio_sidecar_and_cleans_staging() {
     assert_eq!(fs::read(&audio).unwrap(), expected_audio);
     let movie_name = movie.file_name().unwrap().to_string_lossy();
     let audio_name = audio.file_name().unwrap().to_string_lossy();
-    assert!(movie_name.starts_with("Hex Recording "));
+    assert!(movie_name.starts_with("Memoria Recording "));
     assert!(movie_name.ends_with(".mp4"));
     assert_eq!(audio_name, movie_name.replace(".mp4", ".wav"));
     assert!(report.notes.contains(&NOTE_AUDIO_SIDECAR_ONLY));
@@ -385,7 +385,7 @@ fn non_staging_bundles_and_exports_inside_staging_are_never_deleted() {
 fn recording_stem_formats_utc() {
     assert_eq!(
         recording_stem(fixed_now()),
-        "Hex Recording 2023-11-14 at 22.13.20 UTC"
+        "Memoria Recording 2023-11-14 at 22.13.20 UTC"
     );
 }
 

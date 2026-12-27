@@ -21,7 +21,7 @@ mod tones;
 
 use hotkeys::check_shortcut;
 pub use hotkeys::{format_hotkey, parse_hotkey};
-use registry::{CAPTURE_KEYS, KEYS, Key, Kind, RETIRED, SCREENSHOT_KEYS};
+use registry::{CAPTURE_KEYS, KEYS, Key, Kind, MEMORIA_KEYS, RETIRED, SCREENSHOT_KEYS};
 
 /// One setting as `hex settings get` reports it.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -82,7 +82,10 @@ fn remote_backend_locked(
 
 /// Every key, in registry order.
 fn keys() -> impl Iterator<Item = &'static Key> {
-    KEYS.iter().chain(CAPTURE_KEYS).chain(SCREENSHOT_KEYS)
+    KEYS.iter()
+        .chain(MEMORIA_KEYS)
+        .chain(CAPTURE_KEYS)
+        .chain(SCREENSHOT_KEYS)
 }
 
 /// Settings `hex settings` never shows: Hex's own bookkeeping.
@@ -181,7 +184,7 @@ fn unknown(name: &str) -> ControlError {
     if name == "labs.settings_search" {
         return ControlError::new(
             "unknown-setting",
-            "Settings search no longer needs a lab. Use Cmd+K (Ctrl+K off macOS) in the Hex window.",
+            "Settings search no longer needs a lab. Use Cmd+K (Ctrl+K off macOS) in the Memoria window.",
         );
     }
     if name == "labs.transcript_edits" {
@@ -1874,12 +1877,12 @@ mod tests {
         let change = apply(
             &change.settings,
             "labs.signature_text",
-            "  Dax, from Hex ",
+            "  Dax, from Memoria ",
             &rules(),
         )
         .unwrap();
         assert_eq!(
-            change.settings.labs.signature_text, "Dax, from Hex",
+            change.settings.labs.signature_text, "Dax, from Memoria",
             "a saved signature is trimmed"
         );
         let error = apply(
@@ -1892,7 +1895,7 @@ mod tests {
         assert_eq!(error.code, "invalid-value");
         assert!(error.message.contains("one line"), "{}", error.message);
         assert_eq!(
-            change.settings.labs.signature_text, "Dax, from Hex",
+            change.settings.labs.signature_text, "Dax, from Memoria",
             "a refused draft leaves the saved signature"
         );
         let change = apply(&change.settings, "labs.signature_text", "", &rules()).unwrap();
@@ -3022,5 +3025,58 @@ mod tests {
                 "{bad}"
             );
         }
+    }
+
+    #[test]
+    fn memoria_settings_apply_through_the_name_registry() {
+        let settings = apply(
+            &AppSettings::default(),
+            "dictation_processing.rules.enabled",
+            "true",
+            &rules(),
+        )
+        .unwrap()
+        .settings;
+        assert!(settings.dictation_processing.rules.enabled);
+        let settings = apply(
+            &settings,
+            "dictation_processing.rules.dictionary",
+            r#"[{"from":"nix os","to":"NixOS"}]"#,
+            &rules(),
+        )
+        .unwrap()
+        .settings;
+        assert_eq!(
+            settings.dictation_processing.rules.dictionary[0].to,
+            "NixOS"
+        );
+        let settings = apply(
+            &settings,
+            "dictation_processing.llm_cleanup.endpoint",
+            "http://127.0.0.1:11434/v1/chat/completions",
+            &rules(),
+        )
+        .unwrap()
+        .settings;
+        assert_eq!(
+            settings.dictation_processing.llm_cleanup.endpoint,
+            "http://127.0.0.1:11434/v1/chat/completions"
+        );
+        let settings = apply(
+            &settings,
+            "insertion.methods",
+            r#"{"kitty":"copy","ghostty":"type"}"#,
+            &rules(),
+        )
+        .unwrap()
+        .settings;
+        assert_eq!(
+            settings.insertion.methods["kitty"],
+            crate::app_settings::InsertionMethod::Copy
+        );
+        assert_eq!(
+            settings.insertion.methods["ghostty"],
+            crate::app_settings::InsertionMethod::Type
+        );
     }
 }

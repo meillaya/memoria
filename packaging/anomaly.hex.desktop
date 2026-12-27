@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Hex
-Comment=Local voice dictation
+Name=Memoria
+Comment=Local voice dictation (Memoria)
 Exec=@HEX_BIN@
 Icon=anomaly.hex
 Terminal=false
@@ -12,5 +12,5 @@ X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
 Actions=quit;
 
 [Desktop Action quit]
-Name=Quit Hex
+Name=Quit Memoria
 Exec=@HEX_BIN@ quit

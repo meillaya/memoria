@@ -4,7 +4,7 @@ cask "hex" do
 
   url "@URL@"
   name "Hex"
-  desc "Local voice dictation"
+  desc "Memoria local voice dictation (Hex fork)"
   homepage "https://anoma.ly/hex/"
 
   livecheck do

@@ -136,6 +136,9 @@ fn every_choice_key_matches_its_enum_serde_names() {
             }
             "labs.appearance_theme" => serde_names(&AppearanceTheme::ALL),
             "labs.dictation_style_choice" => serde_names(&DictationStyle::ALL),
+            "dictation_processing.rules.newlines" => {
+                serde_names(&crate::app_settings::NewlineMode::ALL)
+            }
             "translate_target" => crate::app_settings::TRANSLATE_TARGETS
                 .iter()
                 .map(|target| (*target).to_owned())

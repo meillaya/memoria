@@ -44,9 +44,9 @@
 ; Keep this AppId forever: it names the Apps & Features entry that
 ; src/windows_updater.rs keeps current after self-updates.
 AppId={{6ED48C92-5177-41F4-B8D6-37B7B02CFDF4}
-AppName=Hex
+AppName=Memoria
 AppVersion={#AppVersion}
-AppVerName=Hex {#AppVersion}
+AppVerName=Memoria {#AppVersion}
 AppPublisher=Anomaly Innovations, Inc.
 AppPublisherURL=https://anoma.ly/
 AppSupportURL=https://github.com/anomalyco/hex/issues
@@ -61,7 +61,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=yes
 DisableWelcomePage=yes
 UninstallFilesDir={app}\uninstall
-UninstallDisplayName=Hex
+UninstallDisplayName=Memoria
 UninstallDisplayIcon={app}\uninstall\hex.ico
 SetupIconFile=..\..\resources\windows\hex.ico
 WizardStyle=modern

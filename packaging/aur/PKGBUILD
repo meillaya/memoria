@@ -10,7 +10,7 @@
 pkgname=hex-bin
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc='Hex voice dictation app by Anomaly: hold a key, speak, and it types (Linux beta; not the hex dump tool)'
+pkgdesc='Memoria voice dictation (Hex fork): hold a key, speak, and it types (Linux beta; not the hex dump tool)'
 arch=('x86_64' 'aarch64')
 url='https://github.com/anomalyco/hex'
 license=('MIT')

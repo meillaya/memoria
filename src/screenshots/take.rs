@@ -498,8 +498,8 @@ fn visible_capture_history_is_not_excluded_but_other_overlays_stay_out() {
     let raw = |id, pid, layer| RawWindow {
         id,
         pid,
-        owner: "Hex".into(),
-        title: "Hex screenshot history".into(),
+        owner: "Memoria".into(),
+        title: "Memoria screenshot history".into(),
         bounds: [0.0, 0.0, 1140.0, 760.0],
         layer,
         alpha: 1.0,
@@ -540,6 +540,6 @@ fn visible_capture_history_is_not_excluded_but_other_overlays_stay_out() {
     assert_eq!(
         layer_zero_history,
         vec![10, 11, 13, 20],
-        "other Hex overlays and the picker stay excluded"
+        "other Memoria overlays and the picker stay excluded"
     );
 }

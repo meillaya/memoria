@@ -147,7 +147,7 @@ fn json_fields_rows(state: &State, protocol: CustomProtocol, p: Paint) -> Vec<El
             p,
             "custom-headers",
             tr("Custom headers (JSON)"),
-            "{\"X-Title\": \"Hex\"}",
+            "{\"X-Title\": \"Memoria\"}",
             &state.headers,
             state.headers_invalid,
             "custom-headers-error",

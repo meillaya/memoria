@@ -427,7 +427,7 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         let export_dir = base.join("exports");
         fs::create_dir_all(&export_dir).unwrap();
-        let export = export_dir.join("Hex Recording.mp4");
+        let export = export_dir.join("Memoria Recording.mp4");
         fs::write(&export, b"export").unwrap();
 
         let old = bundle(&root, 1_700_000_000_000);

@@ -103,7 +103,7 @@ pub(super) fn readiness_message(
     shortcuts: &DesktopShortcuts,
     commands: bool,
 ) -> String {
-    let ready = format!("Hex dictation is ready on {device}.");
+    let ready = format!("Memoria dictation is ready on {device}.");
     match shortcuts {
         DesktopShortcuts::Registered | DesktopShortcuts::Portal(_) => {
             format!("{ready} Hold {hotkey} to dictate; Ctrl-C stops.")
@@ -139,6 +139,7 @@ pub(super) fn start_capture(
     pre_roll: Duration,
     play: impl FnOnce(),
 ) {
+    crate::linux::context::capture_recording_focus();
     capture.start_at_press(pressed_at, pre_roll);
     play();
 }
@@ -152,6 +153,7 @@ pub(super) fn start_service_capture(
     started_at: CaptureInstant,
     sample_rate: u32,
 ) {
+    crate::linux::context::capture_recording_focus();
     capture.start_programmatic_at(started_at);
     if service.started(sample_rate) {
         suppressor.suppress();
@@ -170,6 +172,7 @@ pub(super) fn start_service_capture_after_burst(
     started_at: CaptureInstant,
     sample_rate: u32,
 ) {
+    crate::linux::context::capture_recording_focus();
     capture.start_programmatic_from(started_at);
     if service.started(sample_rate) {
         suppressor.suppress();

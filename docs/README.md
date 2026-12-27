@@ -2,6 +2,8 @@
 
 Start with the document for your task.
 
+- [`memoria.md`](memoria.md): Memoria fork features (rules, local LLM cleanup, Linux insertion policy, Nix/darwin packaging).
+
 ## User & Platform Guides
 
 - [`../README.md`](../README.md): install and use Hex on macOS, Windows, and Linux.

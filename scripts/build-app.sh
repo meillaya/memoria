@@ -93,7 +93,7 @@ url_scheme=hex
 /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 $url_scheme" "$bundle/Contents/Info.plist"
 # Camera access by the helper is attributed to Hex, its responsible process;
 # cover the optional recording overlay and cabled iPhone mirroring.
-plutil -replace NSCameraUsageDescription -string "Hex uses your camera when you add it to a screen recording. Camera access also lets Hex mirror and record a connected iPhone's screen." "$bundle/Contents/Info.plist"
+plutil -replace NSCameraUsageDescription -string "Memoria uses your camera when you add it to a screen recording. Camera access also lets Memoria mirror and record a connected iPhone's screen." "$bundle/Contents/Info.plist"
 rm -rf "$icon_output"
 mkdir -p "$icon_output"
 xcrun actool "$root/app/AppIcon.icon" \

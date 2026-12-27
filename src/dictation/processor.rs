@@ -13,10 +13,14 @@ use crate::dictation::text_replacements::ReplacementSet;
 use crate::dictation::vocabulary::VocabularyEntry;
 
 mod generation;
+mod prepare;
 mod processed;
 mod short_rewrite;
 mod voice_prompt;
 
+#[cfg(test)]
+use self::prepare::prepare_transcript;
+use self::prepare::{DictationLabs, prepare_transcript_with_rules, with_style};
 pub use self::processed::{Processed, ProcessingObservation};
 use self::voice_prompt::voice_prompt_processed;
 #[cfg(test)]
@@ -53,45 +57,6 @@ impl Source {
         match self {
             Self::Dictation => "dictation",
             Self::TypedText => "typed-text",
-        }
-    }
-}
-
-/// The speech-only Labs steps, read once per processing run.
-#[derive(Clone, Copy, Debug, Default)]
-struct DictationLabs {
-    spoken_formatting: bool,
-    spoken_symbols: bool,
-    filler_words: bool,
-    /// Labs › Clean up Italian: hesitations leave Italian dictations and
-    /// accent and apostrophe slips are respelled.
-    italian_cleanup: bool,
-    /// Clean up what I say: the on-device tagger removes disfluencies and
-    /// formats spoken numbers, emails, and links in English dictations.
-    clean_up_what_i_say: bool,
-    /// Labs › Dictation style's choice while on; None leaves the text as
-    /// the corrections and rewrite wrote it.
-    dictation_style: Option<DictationStyle>,
-    /// Labs › Paste short dictations fast: a mode's word cutoff
-    /// applies.
-    skip_short_rewrites: bool,
-    /// Labs › Tech terms: spoken letters and listed tech words take their
-    /// standard spelling in English dictations.
-    tech_words: bool,
-}
-
-impl DictationLabs {
-    /// The switches as this process holds them now.
-    fn current() -> Self {
-        Self {
-            spoken_formatting: crate::labs::spoken_formatting(),
-            spoken_symbols: crate::labs::spoken_symbols(),
-            filler_words: crate::labs::filler_words(),
-            italian_cleanup: crate::labs::italian_cleanup(),
-            clean_up_what_i_say: crate::app_settings::clean_up_what_i_say(),
-            dictation_style: crate::labs::dictation_style(),
-            skip_short_rewrites: crate::labs::skip_short_rewrites(),
-            tech_words: crate::labs::tech_words(),
         }
     }
 }
@@ -358,6 +323,10 @@ pub struct Profiles {
     contextual: Vec<ContextualProfile>,
     /// Global's corrections, run after speech preparation and before the mode's.
     global: ReplacementSet,
+    /// Deterministic rules shared by every dictation (Memoria rules).
+    rules: crate::app_settings::TextRules,
+    /// Optional loopback local LLM cleanup shared by every dictation.
+    llm_cleanup: crate::app_settings::LlmCleanupSettings,
     /// Every saved mode's profile, Global included, by name: what a shortcut
     /// that picks its mode reads (Labs › Each shortcut picks a mode).
     saved: Vec<Profile>,
@@ -370,7 +339,10 @@ impl Profiles {
         let mut global = Profile::from_mode(&settings.default_mode);
         global.name = "Global".into();
         let replacements = std::mem::take(&mut global.replacements);
-        let mut profiles = Self::new(global).global_replacements(replacements);
+        let mut profiles = Self::new(global)
+            .global_replacements(replacements)
+            .with_rules(settings.rules.clone())
+            .llm_cleanup(settings.llm_cleanup.clone());
         profiles.saved = std::iter::once(&settings.default_mode)
             .chain(&settings.modes)
             .map(Profile::from_mode)
@@ -397,12 +369,24 @@ impl Profiles {
             default,
             contextual: Vec::new(),
             global: ReplacementSet::default(),
+            rules: crate::app_settings::TextRules::default(),
+            llm_cleanup: crate::app_settings::LlmCleanupSettings::default(),
             saved: Vec::new(),
         }
     }
 
     pub(crate) fn global_replacements(mut self, replacements: ReplacementSet) -> Self {
         self.global = replacements;
+        self
+    }
+
+    pub(crate) fn with_rules(mut self, rules: crate::app_settings::TextRules) -> Self {
+        self.rules = rules;
+        self
+    }
+
+    pub(crate) fn llm_cleanup(mut self, settings: crate::app_settings::LlmCleanupSettings) -> Self {
+        self.llm_cleanup = settings;
         self
     }
 
@@ -478,6 +462,8 @@ impl Profiles {
         // processing stage.
         profile.ai_enabled
             || !profile.transformations.is_empty()
+            || self.rules.enabled
+            || self.llm_cleanup.enabled
             || crate::dictation::apple_cleanup::runs_here()
             || (profile.neutral_voice && crate::dictation::neutral_voice::runs_here())
             || (profile.prompt_rewrite && crate::dictation::prompt_rewrite::runs_here())
@@ -490,11 +476,13 @@ impl Profiles {
         language: &str,
         source: Source,
         labs: DictationLabs,
-    ) -> String {
-        let prepared = prepare_transcript(transcript, language, source, labs);
-        profile
+    ) -> (String, bool) {
+        let (prepared, discarded) =
+            prepare_transcript_with_rules(transcript, language, source, labs, Some(&self.rules));
+        let text = profile
             .replacements
-            .replace(&self.global.replace(&prepared))
+            .replace(&self.global.replace(&prepared));
+        (text, discarded)
     }
 
     /// Whether processing `transcript` would run a voice prompt request: the
@@ -518,13 +506,16 @@ impl Profiles {
             return false;
         };
         let profile = self.select(context);
-        let corrected = self.corrected(
+        let (corrected, discarded) = self.corrected(
             profile,
             transcript,
             language,
             source,
             DictationLabs::current(),
         );
+        if discarded {
+            return false;
+        }
         matches!(
             crate::dictation::voice_prompt::instruction(&corrected, &phrase),
             Some(instruction) if !matches!(instruction, Instruction::Nothing)
@@ -613,7 +604,15 @@ impl Profiles {
         // Labs › Spoken formatting, spoken symbols, and filler words only
         // make sense for speech: typed text starts from what is already
         // written and skips them.
-        let corrected = self.corrected(profile, transcript, language, source, labs);
+        let (corrected, discarded) = self.corrected(profile, transcript, language, source, labs);
+        if discarded {
+            return Processed {
+                text: String::new(),
+                nothing: true,
+                observation: None,
+                transformations: Vec::new(),
+            };
+        }
         // Labs › Dictation style writes a dictation's final text, after the
         // corrections and any rewrite and before the transformations.
         let is_dictation = style_dictation && source == Source::Dictation;
@@ -631,6 +630,7 @@ impl Profiles {
                 .collect()
             });
         let tech_terms = tech_terms.as_deref();
+        let trailing_space = self.rules.enabled && self.rules.trailing_space;
         // A transcript of numbers alone has nothing to rewrite; a model only
         // turns it into digits and re-punctuates it (#949). The neutral pass
         // and Labs › Clean up with Apple Intelligence skip those too.
@@ -646,7 +646,14 @@ impl Profiles {
             source,
             &profile.transformations,
         ) {
-            return with_style(processed, style, is_dictation, language, tech_terms);
+            return with_style(
+                processed,
+                style,
+                is_dictation,
+                language,
+                tech_terms,
+                trailing_space,
+            );
         }
         // Labs › Rewrite by voice: heard speech may carry a spoken instruction
         // that replaces the mode's rewrite with one request of its own.
@@ -661,38 +668,72 @@ impl Profiles {
                 is_dictation,
                 language,
                 tech_terms,
+                trailing_space,
             );
         }
         // Labs › Clean up what I say: the tagger takes the ums, repeats, and
         // spoken corrections out of what was heard, ahead of the Apple
         // Intelligence pass or the mode's rewrite. Verbatim, numbers alone,
         // and typed text stay as they are.
+        let local_llm = source == Source::Dictation
+            && self.llm_cleanup.enabled
+            && !profile.ai_enabled
+            && !numbers_only
+            && style != Some(DictationStyle::Verbatim)
+            && !(profile.prompt_rewrite && crate::dictation::prompt_rewrite::runs_here());
         let (corrected, tagged) = if source == Source::Dictation {
-            let (cleaned, tagged) = crate::dictation::cleanup::stage(
-                labs.clean_up_what_i_say,
-                &corrected,
-                &crate::dictation::cleanup::Dictation {
-                    model: context.transcription_model,
-                    language,
-                    heard: context.heard_language.as_deref(),
-                    style,
-                    numbers_only,
-                    cancelled,
-                    vocabulary: &profile.vocabulary,
-                    screen_terms: &context.screen_terms,
-                },
-            );
-            (
-                crate::dictation::english_casing::apply_if(
-                    &cleaned,
+            if local_llm {
+                let cased = crate::dictation::english_casing::apply_if(
+                    &corrected,
                     language,
                     style,
                     numbers_only,
                     &profile.vocabulary,
                     &context.screen_terms,
-                ),
-                tagged,
-            )
+                );
+                crate::dictation::llm_cleanup::stage(&cased, &self.llm_cleanup, cancelled)
+            } else if self.rules.enabled {
+                // The deterministic rule engine replaces the neural cleanup
+                // for this dictation, so a snippet or dictionary entry is not
+                // rewritten by a second pass.
+                (
+                    crate::dictation::english_casing::apply_if(
+                        &corrected,
+                        language,
+                        style,
+                        numbers_only,
+                        &profile.vocabulary,
+                        &context.screen_terms,
+                    ),
+                    None,
+                )
+            } else {
+                let (cleaned, tagged) = crate::dictation::cleanup::stage(
+                    labs.clean_up_what_i_say,
+                    &corrected,
+                    &crate::dictation::cleanup::Dictation {
+                        model: context.transcription_model,
+                        language,
+                        heard: context.heard_language.as_deref(),
+                        style,
+                        numbers_only,
+                        cancelled,
+                        vocabulary: &profile.vocabulary,
+                        screen_terms: &context.screen_terms,
+                    },
+                );
+                (
+                    crate::dictation::english_casing::apply_if(
+                        &cleaned,
+                        language,
+                        style,
+                        numbers_only,
+                        &profile.vocabulary,
+                        &context.screen_terms,
+                    ),
+                    tagged,
+                )
+            }
         } else {
             (corrected, None)
         };
@@ -717,6 +758,7 @@ impl Profiles {
                 is_dictation,
                 language,
                 tech_terms,
+                trailing_space,
             );
         }
         if profile.ai_enabled && numbers_only {
@@ -751,7 +793,11 @@ impl Profiles {
         if !profile.ai_enabled || numbers_only || short {
             // A mode with no OpenCode rewrite leaves the corrections alone
             // for one on-device pass; a mode that rewrites keeps its model.
-            let (text, observation) = if profile.ai_enabled || source != Source::Dictation {
+            let (text, observation) = if profile.ai_enabled
+                || source != Source::Dictation
+                || local_llm
+                || self.rules.enabled
+            {
                 (corrected, None)
             } else {
                 crate::dictation::apple_cleanup::stage(&corrected, numbers_only, cancelled)
@@ -769,6 +815,7 @@ impl Profiles {
                 is_dictation,
                 language,
                 tech_terms,
+                trailing_space,
             );
         }
         let prompt = prompt(
@@ -816,27 +863,9 @@ impl Profiles {
             is_dictation,
             language,
             tech_terms,
+            trailing_space,
         )
     }
-}
-
-fn with_style(
-    mut processed: Processed,
-    style: Option<DictationStyle>,
-    is_dictation: bool,
-    language: &str,
-    tech_terms: Option<&[String]>,
-) -> Processed {
-    processed.text =
-        crate::dictation::style::format_dictation(&processed.text, style, is_dictation, language);
-    // Verbatim keeps the model's words exactly as heard.
-    if let Some(terms) = tech_terms
-        && style != Some(DictationStyle::Verbatim)
-    {
-        processed.text =
-            crate::dictation::tech_words::apply_if(&processed.text, language, true, terms);
-    }
-    processed
 }
 
 /// One generation's text and the model that wrote it, when Hex named one
@@ -1271,55 +1300,6 @@ fn opencode_api_within<T: for<'de> Deserialize<'de>>(
 /// The transcript ahead of mode corrections. Spoken formatting, spoken
 /// symbols, and filler words only apply to heard speech, so typed text skips
 /// every one of them.
-fn prepare_transcript(
-    transcript: &str,
-    language: &str,
-    source: Source,
-    labs: DictationLabs,
-) -> String {
-    if source != Source::Dictation {
-        return transcript.to_owned();
-    }
-    let formatted;
-    let transcript = if labs.spoken_formatting {
-        formatted = crate::dictation::spoken_formatting::apply(transcript, language);
-        formatted.as_str()
-    } else if labs.clean_up_what_i_say
-        && crate::dictation::cleanup::applies_to(language)
-        && labs.dictation_style != Some(DictationStyle::Verbatim)
-    {
-        formatted = crate::dictation::spoken_formatting::apply_paired_quotes(transcript);
-        formatted.as_str()
-    } else {
-        transcript
-    };
-    let symbolized;
-    let transcript = if labs.spoken_symbols {
-        symbolized = crate::dictation::spoken_symbols::apply(transcript, language);
-        symbolized.as_str()
-    } else {
-        transcript
-    };
-    // Only English dictations drop English fillers: "er" and "um" are
-    // ordinary words in other languages, and "auto" says nothing about the
-    // language. Russian, French, and "auto" ones drop Russian and French
-    // hesitations instead ("heu" only in French: it is German for hay).
-    let unfilled =
-        crate::dictation::filler_words::strip_if(transcript, language, labs.filler_words)
-            .unwrap_or_else(|| transcript.to_owned());
-    // The same switch drops stuttered and pause-repeated function words in
-    // French and English, after the fillers so "de euh de" closes up too.
-    let unfilled = crate::dictation::repeats::strip_if(&unfilled, language, labs.filler_words)
-        .unwrap_or(unfilled);
-    crate::dictation::italian_cleanup::apply_if(
-        &unfilled,
-        language,
-        labs.italian_cleanup,
-        labs.dictation_style == Some(DictationStyle::Verbatim),
-    )
-    .unwrap_or(unfilled)
-}
-
 fn prompt(
     profile: &Profile,
     transcript: &str,
@@ -2095,11 +2075,11 @@ mod tests {
         };
         let terms: &[String] = &[];
         assert_eq!(
-            with_style(processed(()), None, true, "en", Some(terms)).text,
+            with_style(processed(()), None, true, "en", Some(terms), false).text,
             "open a PR for the API"
         );
         assert_eq!(
-            with_style(processed(()), None, true, "en", None).text,
+            with_style(processed(()), None, true, "en", None, false).text,
             "open a p r for the api"
         );
         assert_eq!(
@@ -2108,7 +2088,8 @@ mod tests {
                 Some(DictationStyle::Verbatim),
                 true,
                 "en",
-                Some(terms)
+                Some(terms),
+                false
             )
             .text,
             "open a p r for the api"
@@ -2595,6 +2576,7 @@ mod tests {
                 replacements: vec![pair("thank you", "cheers")],
                 ..Default::default()
             }],
+            ..DictationProcessingSettings::default()
         });
         let profile = profiles.select(&context("Notes", None));
         let labs = DictationLabs {
@@ -2602,11 +2584,15 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            profiles.corrected(profile, "done comma thanks", "en", Source::Dictation, labs),
+            profiles
+                .corrected(profile, "done comma thanks", "en", Source::Dictation, labs)
+                .0,
             "done, cheers"
         );
         assert_eq!(
-            profiles.corrected(profile, "done comma thanks", "en", Source::TypedText, labs),
+            profiles
+                .corrected(profile, "done comma thanks", "en", Source::TypedText, labs)
+                .0,
             "done WRONG cheers"
         );
     }
@@ -3656,5 +3642,157 @@ mod tests {
         assert_eq!(run(Some("es")), said);
         assert_eq!(run(None), said);
         crate::dictation::cleanup::stand_in_v2(None);
+    }
+
+    #[test]
+    fn memoria_rules_clean_and_trail_in_the_shared_pipeline() {
+        use crate::app_settings::{
+            DictationProcessingSettings, NewlineMode, TextRule, TextRules, TextSnippet,
+        };
+        let processing = DictationProcessingSettings {
+            rules: TextRules {
+                enabled: true,
+                commands: true,
+                fillers: true,
+                trailing_space: true,
+                newlines: NewlineMode::Preserve,
+                dictionary: vec![TextRule {
+                    from: "nix os".into(),
+                    to: "NixOS".into(),
+                }],
+                snippets: vec![TextSnippet {
+                    say: "my mail".into(),
+                    insert: "mei@example.com".into(),
+                }],
+            },
+            ..DictationProcessingSettings::default()
+        };
+        let profiles = Profiles::from_settings(&processing);
+        let cancelled = AtomicBool::new(false);
+        let context = context("Zed", None);
+        let labs = DictationLabs {
+            clean_up_what_i_say: false,
+            ..DictationLabs::default()
+        };
+        let out = profiles.process_cancellable_inner(
+            "um use nix os at my mail",
+            "en",
+            &context,
+            &cancelled,
+            Source::Dictation,
+            None,
+            true,
+            labs,
+        );
+        assert_eq!(out.text, "use NixOS at mei@example.com ");
+
+        let discarded = profiles.process_cancellable_inner(
+            "hello scratch that",
+            "en",
+            &context,
+            &cancelled,
+            Source::Dictation,
+            None,
+            true,
+            labs,
+        );
+        assert!(discarded.nothing);
+        assert!(discarded.text.is_empty());
+
+        let typed = profiles.process_cancellable_inner(
+            "use nix os",
+            "en",
+            &context,
+            &cancelled,
+            Source::TypedText,
+            None,
+            true,
+            labs,
+        );
+        assert_eq!(typed.text, "use nix os");
+    }
+
+    #[test]
+    fn local_llm_cleanup_runs_and_reports_its_observation() {
+        use crate::app_settings::{DictationProcessingSettings, LlmCleanupSettings};
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::thread;
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buffer = Vec::new();
+            let mut chunk = [0u8; 4096];
+            let mut end = None;
+            loop {
+                let count = stream.read(&mut chunk).unwrap();
+                if count == 0 {
+                    break;
+                }
+                buffer.extend_from_slice(&chunk[..count]);
+                if end.is_none() {
+                    end = buffer
+                        .windows(4)
+                        .position(|window| window == b"\r\n\r\n")
+                        .map(|position| position + 4);
+                }
+                if let Some(marker) = end {
+                    let headers = String::from_utf8_lossy(&buffer[..marker]).to_lowercase();
+                    let length = headers
+                        .lines()
+                        .find_map(|line| {
+                            line.strip_prefix("content-length:")
+                                .and_then(|value| value.trim().parse::<usize>().ok())
+                        })
+                        .unwrap_or(0);
+                    if buffer.len() >= marker + length {
+                        break;
+                    }
+                }
+            }
+            let marker = end.unwrap_or(0);
+            let body = String::from_utf8_lossy(&buffer[marker..]).to_string();
+            let response = r#"{"choices":[{"message":{"content":"Hello, world."}}]}"#;
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{response}",
+                response.len()
+            );
+            stream.write_all(reply.as_bytes()).unwrap();
+            body
+        });
+        let processing = DictationProcessingSettings {
+            llm_cleanup: LlmCleanupSettings {
+                enabled: true,
+                endpoint: format!("http://{address}/v1/chat/completions"),
+                model: "test-model".into(),
+                timeout_ms: 2000,
+                prompt: String::new(),
+            },
+            ..DictationProcessingSettings::default()
+        };
+        let profiles = Profiles::from_settings(&processing);
+        let cancelled = AtomicBool::new(false);
+        let output = profiles.process_cancellable_inner(
+            "hello world",
+            "en",
+            &context("Zed", None),
+            &cancelled,
+            Source::Dictation,
+            None,
+            true,
+            DictationLabs::default(),
+        );
+        assert_eq!(output.text, "Hello, world.");
+        assert_eq!(
+            output
+                .observation
+                .as_ref()
+                .map(|observation| observation.profile.as_str()),
+            Some("Local LLM cleanup")
+        );
+        let request = server.join().unwrap();
+        assert!(request.contains("hello world"));
+        assert!(request.contains("test-model"));
     }
 }

@@ -133,7 +133,7 @@ impl WslHome {
         self.unc.join(".local").join("state").join("opencode")
     }
 
-    /// Hex's workspace in the same home, through Windows.
+    /// Memoria's workspace in the same home, through Windows.
     fn unc_workspace(&self) -> PathBuf {
         self.unc
             .join(".local")
@@ -148,7 +148,7 @@ impl WslHome {
         self.workspace_ready.store(false, Ordering::Release);
     }
 
-    /// Hex's workspace as the service in WSL sees it.
+    /// Memoria's workspace as the service in WSL sees it.
     fn linux_workspace(&self) -> String {
         format!("{}/.local/share/hex/opencode", self.linux)
     }

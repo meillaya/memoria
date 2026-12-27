@@ -583,7 +583,7 @@ pub(crate) fn meeting_output_devices() -> Option<Vec<(String, String)>> {
 
 /// The route of the sound server's default sink now: `pactl` names it and
 /// describes every sink. A session with only `wpctl`, an older `pactl`
-/// without `get-default-sink`, or JSON Hex can't read is unknown.
+/// without `get-default-sink`, or JSON Memoria can't read is unknown.
 #[cfg(target_os = "linux")]
 pub(crate) fn default_output_route() -> OutputRoute {
     use crate::linux::input::route;
@@ -599,7 +599,7 @@ pub(crate) fn default_output_route() -> OutputRoute {
 
 /// The route a cpal device type reports: headphones, a headset, an earpiece,
 /// and a handset are headphones, speakers are speakers. Anything else, or a
-/// device or description Hex can't read, is unknown, which applies "While
+/// device or description Memoria can't read, is unknown, which applies "While
 /// dictating" as before.
 #[cfg(any(target_os = "windows", test))]
 fn classify_device(device_type: cpal::DeviceType) -> OutputRoute {
@@ -627,7 +627,7 @@ pub(crate) fn default_output_route() -> OutputRoute {
     // cpal's `Device::description` expects `OpenPropertyStore` to succeed, so
     // an endpoint that vanishes between the lookup above and this read panics.
     // Catching it keeps the audio-control worker (the thread that calls this)
-    // alive; a description Hex can't read is unknown either way.
+    // alive; a description Memoria can't read is unknown either way.
     match catch_unwind(AssertUnwindSafe(|| {
         device
             .description()
@@ -683,7 +683,7 @@ mod tests {
             ),
             OutputRoute::Speakers
         );
-        // A data source Hex couldn't read counts as speakers.
+        // A data source Memoria couldn't read counts as speakers.
         assert_eq!(
             classify(BUILT_IN, None, Some("AppleHDAEngineOutput:1B,0,1,1:0")),
             OutputRoute::Speakers

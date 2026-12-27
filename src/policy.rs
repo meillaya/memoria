@@ -266,7 +266,7 @@ mod platform {
     use winreg::enums::HKEY_LOCAL_MACHINE;
 
     /// The policy key `DisableUpdates` already lives under.
-    const POLICY_KEY: &str = r"SOFTWARE\Policies\Anomaly\Hex";
+    const POLICY_KEY: &str = r"SOFTWARE\Policies\Anomaly\Memoria";
 
     /// Whether the machine-wide policy sets `key` to a nonzero DWORD. `HKCU`
     /// is ignored: a person can write their own hive, so it locks nothing.

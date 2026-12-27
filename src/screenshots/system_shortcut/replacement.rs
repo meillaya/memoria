@@ -267,7 +267,7 @@ fn preflight_conflicts(current: &AppSettings, next: &AppSettings, targets: &Targ
     for slot in SLOTS {
         if next.hotkey_in_use(slot.hotkey_slot(), targets.for_slot(slot)) {
             bail!(
-                "Hex's {} shortcut ({}) is already in use by another shortcut; change or turn that shortcut off first",
+                "Memoria's {} shortcut ({}) is already in use by another shortcut; change or turn that shortcut off first",
                 slot.name(),
                 slot.chord_label()
             );
@@ -277,7 +277,7 @@ fn preflight_conflicts(current: &AppSettings, next: &AppSettings, targets: &Targ
         for slot in SLOTS {
             if text.overlaps(targets.for_slot(slot)) {
                 bail!(
-                    "Hex's text shortcut is already using {}; change or turn it off first",
+                    "Memoria's text shortcut is already using {}; change or turn it off first",
                     slot.chord_label()
                 );
             }
@@ -582,7 +582,7 @@ fn replace_with(
         let rollback = revert_changes(platform, &rollback_targets, activated);
         return finish_replace_failure(
             backup_path,
-            error.context("could not save Hex's screenshot shortcut settings"),
+            error.context("could not save Memoria's screenshot shortcut settings"),
             rollback,
         );
     }
@@ -658,11 +658,11 @@ fn restore_with(
         let rollback = revert_changes(platform, &restore_rollback, os_activated);
         return Err(match rollback {
             Ok(()) => error.context(format!(
-                "could not save Hex's restored screenshot shortcuts; backup kept at {}",
+                "could not save Memoria's restored screenshot shortcuts; backup kept at {}",
                 backup_path.display()
             )),
             Err(rollback_error) => error.context(format!(
-                "could not save Hex's restored screenshot shortcuts and could not reapply the replaced shortcuts (backup kept at {}): {rollback_error:#}",
+                "could not save Memoria's restored screenshot shortcuts and could not reapply the replaced shortcuts (backup kept at {}): {rollback_error:#}",
                 backup_path.display()
             )),
         });

@@ -754,8 +754,8 @@ pub fn version_mismatch(version: u64) -> ControlError {
     ControlError::new(
         "version-mismatch",
         format!(
-            "this hex speaks control version {version}, but the running Hex speaks \
-             {CONTROL_VERSION}; use the hex inside the running app or restart Hex"
+            "this hex speaks control version {version}, but the running Memoria speaks \
+             {CONTROL_VERSION}; use the hex inside the running app or restart Memoria"
         ),
     )
 }
@@ -1066,7 +1066,7 @@ pub fn model_infos(
             streams: false,
             vocabulary: readiness::vocabulary_use_label(vocabulary).into(),
             supports_recognition_hints: vocabulary == VocabularyUse::Prompt,
-            source: format!("found: {} (not tested by Hex)", model.source()),
+            source: format!("found: {} (not tested by Memoria)", model.source()),
             supports_language_detection: None,
             accepts_language_hint: None,
             realtime: None,
@@ -1304,7 +1304,7 @@ fn model_selection_where(
     let ultra = labs.parakeet_ultra;
     crate::transcription::models::validate_where(&selection, k_quants, ultra).map_err(|error| {
         let supported = if definition.languages.contains(&"*") {
-            "any language code Hex knows (en, de, fr, ja, …)".to_owned()
+            "any language code Memoria knows (en, de, fr, ja, …)".to_owned()
         } else {
             definition.languages.join(", ")
         };
@@ -2129,7 +2129,7 @@ mod tests {
                     id: "1.scrawl".into(),
                     sent_to: Some(ScrawlCaptureSession {
                         session: "ses_1".into(),
-                        title: "Hex".into(),
+                        title: "Memoria".into(),
                     }),
                     ..ScrawlCaptureSummary::default()
                 }],
@@ -2150,7 +2150,7 @@ mod tests {
             ControlReply::Transcript {
                 text: "Ship it.".into(),
             },
-            ControlReply::error("busy", "Hex is busy"),
+            ControlReply::error("busy", "Memoria is busy"),
         ] {
             let response = ControlResponse::from(reply);
             let json = serde_json::to_string(&response).unwrap();

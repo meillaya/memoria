@@ -272,7 +272,7 @@ mod tests {
         assert!(
             !valid_file_name("../x")
                 && !valid_file_name(".hidden")
-                && valid_file_name("Hex-2.4.0-macos-arm64.zip")
+                && valid_file_name("Memoria-2.4.0-macos-arm64.zip")
         );
         let _ = fs::remove_dir_all(directory);
     }

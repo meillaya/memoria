@@ -324,7 +324,7 @@ fn focus_key(key: &'static str) -> &'static str {
 /// Why a result didn't open, while typing elsewhere waits to be saved.
 fn blocked_note(p: Paint) -> El {
     text(tr(
-        "Hex is still saving what you typed. Try again in a moment.",
+        "Memoria is still saving what you typed. Try again in a moment.",
     ))
     .key("find-blocked")
     .font(p.k.ty.small)

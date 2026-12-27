@@ -2,25 +2,23 @@
 //! X11 key grabs, the Wayland shortcuts portal, and the `hex` commands a
 //! desktop keybinding runs. Dictation sees only [`HotkeyEvent`]s.
 
+use crate::app_settings::{HotkeyBinding, HotkeyKey, HotkeyModifiers, ModifierSide};
+use crate::desktop::host::{DesktopGrantedShortcut, DesktopShortcut, DesktopShortcuts};
+use crate::dictation::DictationFlavour;
+use crate::linux::session::LinuxSession;
+use color_eyre::eyre::{Result, WrapErr, eyre};
+use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
-
-use color_eyre::eyre::{Result, WrapErr, eyre};
-use serde::{Deserialize, Serialize};
 use x11rb::connection::Connection;
 use x11rb::errors::ReplyError;
 use x11rb::protocol::ErrorKind;
 use x11rb::protocol::Event;
 use x11rb::protocol::xproto::{ButtonIndex, ConnectionExt, EventMask, GrabMode, ModMask, Window};
 use x11rb::rust_connection::RustConnection;
-
-use crate::app_settings::{HotkeyBinding, HotkeyKey, HotkeyModifiers, ModifierSide};
-use crate::desktop::host::{DesktopGrantedShortcut, DesktopShortcut, DesktopShortcuts};
-use crate::dictation::DictationFlavour;
-use crate::linux::session::LinuxSession;
 
 #[path = "input/activity.rs"]
 pub(crate) mod activity;
@@ -1348,7 +1346,7 @@ impl Backend {
         if let Err(error) = portal.forget_legacy_kde_shortcuts(&keep) {
             tracing::warn!(
                 error = format!("{error:#}"),
-                "could not remove Hex's old shortcuts from KDE"
+                "could not remove Memoria's old shortcuts from KDE"
             );
         }
         // GNOME asks for approval whenever Hex binds shortcuts it hasn't
@@ -1366,7 +1364,7 @@ impl Backend {
                 tracing::warn!(
                     error = format!("{error:#}"),
                     desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
-                    "the shortcuts portal's backend could not bind Hex's shortcuts; dictation follows the hex commands, which reach the service listener (`hex start`) but not a foreground `hex dictate`"
+                    "the shortcuts portal's backend could not bind Memoria's shortcuts; dictation follows the hex commands, which reach the service listener (`hex start`) but not a foreground `hex dictate`"
                 );
                 drop(portal);
                 self.wait_for_portal(&mut dispatcher, false)?;
@@ -1374,7 +1372,7 @@ impl Backend {
             }
             Err(error) => {
                 return Err(error.wrap_err(
-                    "the desktop did not approve Hex's shortcuts; choose Enable to ask again",
+                    "the desktop did not approve Memoria's shortcuts; choose Enable to ask again",
                 ));
             }
         };
@@ -1396,13 +1394,13 @@ impl Backend {
                 None if shortcut.unconfirmed => {
                     tracing::info!(
                         name = %shortcut.name,
-                        "the desktop assigns this Hex shortcut's key itself; Hex cannot confirm it"
+                        "the desktop assigns this Memoria shortcut's key itself; Memoria cannot confirm it"
                     );
                 }
                 None => {
                     tracing::warn!(
                         name = %shortcut.name,
-                        "the desktop did not grant a Hex shortcut"
+                        "the desktop did not grant a Memoria shortcut"
                     );
                 }
                 Some(_) => {}
@@ -1452,7 +1450,9 @@ impl Backend {
                         dispatcher.keys.released_all();
                         dispatcher.input(Input::Lost);
                         let _ = dispatcher.flush();
-                        return Err(eyre!("the desktop closed Hex's shortcuts portal session"));
+                        return Err(eyre!(
+                            "the desktop closed Memoria's shortcuts portal session"
+                        ));
                     }
                 };
                 dispatcher.input(input);
@@ -1481,7 +1481,7 @@ impl Backend {
         {
             tracing::warn!(
                 error = format!("{error:#}"),
-                "could not clear Hex's shortcuts from the desktop"
+                "could not clear Memoria's shortcuts from the desktop"
             );
         }
         Ok(())

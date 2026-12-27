@@ -43,7 +43,7 @@ pub(super) fn row(ui: &Ui, p: Paint, key: &str) -> Option<El> {
     let (description, control, action) = match crate::capture_host::screen_access_watched() {
         ScreenAccess::Allowed => return None,
         ScreenAccess::NeedsRestart => (
-            tr("Turns on when Hex restarts"),
+            tr("Turns on when Memoria restarts"),
             PermissionControl::Restart,
             PermissionAction::Restart,
         ),
@@ -51,9 +51,9 @@ pub(super) fn row(ui: &Ui, p: Paint, key: &str) -> Option<El> {
             let stale = ui.platform.stale(kind);
             (
                 if stale {
-                    tr("An older Hex entry can keep this off")
+                    tr("An older Memoria entry can keep this off")
                 } else {
-                    tr("Hex can't see your screen yet")
+                    tr("Memoria can't see your screen yet")
                 },
                 ui.platform.control_for(kind, false),
                 if stale {

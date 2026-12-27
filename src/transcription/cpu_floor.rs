@@ -26,19 +26,19 @@ struct Floor {
 /// The official Linux and Windows x64 release floor, x86-64-v3.
 const V3: Floor = Floor {
     features: &["avx2", "bmi2", "fma", "f16c"],
-    message: "Hex needs a 2013 or newer processor (Intel Haswell / AMD Excavator or later) with AVX2. This PC's processor isn't supported.",
+    message: "Memoria needs a 2013 or newer processor (Intel Haswell / AMD Excavator or later) with AVX2. This PC's processor isn't supported.",
 };
 
 /// `HEX_X86_BASELINE=ivybridge`: Ivy Bridge (2012) and newer, with AVX and F16C.
 const IVYBRIDGE: Floor = Floor {
     features: &["sse4.2", "avx", "f16c"],
-    message: "Hex needs a 2012 or newer processor (Intel Ivy Bridge / AMD Piledriver or later) with AVX and F16C. This PC's processor isn't supported.",
+    message: "Memoria needs a 2012 or newer processor (Intel Ivy Bridge / AMD Piledriver or later) with AVX and F16C. This PC's processor isn't supported.",
 };
 
 /// `HEX_X86_BASELINE=westmere`: Westmere/Nehalem and newer, with SSE4.2 only.
 const WESTMERE: Floor = Floor {
     features: &["sse4.2"],
-    message: "Hex needs a 2010 or newer processor (Intel Westmere / AMD Bulldozer or later) with SSE4.2. This PC's processor isn't supported.",
+    message: "Memoria needs a 2010 or newer processor (Intel Westmere / AMD Bulldozer or later) with SSE4.2. This PC's processor isn't supported.",
 };
 
 /// The floor this build detects; every list stays visible to the test below.
@@ -100,7 +100,7 @@ pub fn require() {
 fn show() {
     use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
     let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let (text, title) = (wide(MESSAGE), wide("Hex"));
+    let (text, title) = (wide(MESSAGE), wide("Memoria"));
     // Both strings are NUL-terminated UTF-16 that outlive the call.
     unsafe {
         MessageBoxW(
@@ -128,9 +128,9 @@ fn show() {
         return;
     }
     let attempts: [(&str, &[&str]); 3] = [
-        ("zenity", &["--error", "--title=Hex", "--text", MESSAGE]),
-        ("kdialog", &["--title", "Hex", "--error", MESSAGE]),
-        ("notify-send", &["--urgency=critical", "Hex", MESSAGE]),
+        ("zenity", &["--error", "--title=Memoria", "--text", MESSAGE]),
+        ("kdialog", &["--title", "Memoria", "--error", MESSAGE]),
+        ("notify-send", &["--urgency=critical", "Memoria", MESSAGE]),
     ];
     for (program, arguments) in attempts {
         let shown = Command::new(program)

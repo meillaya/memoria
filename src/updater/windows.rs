@@ -37,7 +37,7 @@ pub const DOWNLOAD_TARGET: &str = "windows-arm64-setup";
 /// anyone else are refused.
 pub const AUTHENTICODE_SIGNER: &str = "Anomaly Innovations, Inc https://anoma.ly/";
 /// `HKLM` (or `HKCU`) `\SOFTWARE\Policies\Anomaly\Hex`, value `DisableUpdates`.
-const POLICY_KEY: &str = r"SOFTWARE\Policies\Anomaly\Hex";
+const POLICY_KEY: &str = r"SOFTWARE\Policies\Anomaly\Memoria";
 /// The Apps & Features entry that packaging/windows/hex.iss registers.
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6ED48C92-5177-41F4-B8D6-37B7B02CFDF4}_is1";
 
@@ -69,13 +69,13 @@ impl Ineligible {
     fn message(self) -> &'static str {
         match self {
             Self::NotInstalled => {
-                "This copy of Hex can't update itself because the Hex installer didn't install it. Install Hex from anoma.ly/hex to get updates in the app."
+                "This copy of Memoria can't update itself because the Memoria installer didn't install it. Install Memoria from anoma.ly/hex to get updates in the app."
             }
             Self::OutsideProfile => {
-                "This copy of Hex can't update itself because it's installed outside your user folder. Reinstall Hex from anoma.ly/hex to get updates in the app."
+                "This copy of Memoria can't update itself because it's installed outside your user folder. Reinstall Memoria from anoma.ly/hex to get updates in the app."
             }
             Self::Receipt => {
-                "This copy of Hex can't update itself because its install record is from another installer. Reinstall Hex from anoma.ly/hex to get updates in the app."
+                "This copy of Memoria can't update itself because its install record is from another installer. Reinstall Memoria from anoma.ly/hex to get updates in the app."
             }
         }
     }
@@ -88,7 +88,7 @@ pub fn method() -> Method {
     match eligibility() {
         Ok(channel) => Method::Direct { channel },
         Err(why) => {
-            tracing::warn!(?why, "this Hex can't update itself");
+            tracing::warn!(?why, "this Memoria can't update itself");
             Method::Unknown
         }
     }
@@ -255,10 +255,10 @@ pub fn stage(file: &Path, console: Option<&Path>, version: &str) -> Result<Stage
         tracing::warn!(%error, "could not put the updated hex.com on PATH");
     }
     if let Err(error) = crate::windows::login_item::repoint(&executable) {
-        tracing::warn!(%error, "could not repoint Launch at login to the updated Hex");
+        tracing::warn!(%error, "could not repoint Launch at login to the updated Memoria");
     }
     if let Err(error) = repoint_shortcuts(&support, &executable) {
-        tracing::warn!(%error, "could not repoint shortcuts to the updated Hex");
+        tracing::warn!(%error, "could not repoint shortcuts to the updated Memoria");
     }
     if let Err(error) = update_uninstall_entry(version) {
         tracing::warn!(%error, "could not update the Apps & Features version");
@@ -420,7 +420,7 @@ const SHORTCUT_REPOINT_SCRIPT: &str = "\
     $programs = $env:HEX_PROGRAMS; \
     if ($programs) { \
       try { \
-        $managed = Join-Path $programs 'Hex.lnk'; \
+        $managed = Join-Path $programs 'Memoria.lnk'; \
         $broken = $false; \
         if (Test-Path -LiteralPath $managed -PathType Leaf -ErrorAction SilentlyContinue) { \
           try { $existing = $shell.CreateShortcut($managed); if (-not [string]$existing.TargetPath) { $broken = $true } } catch { $broken = $true } } \
@@ -430,7 +430,7 @@ const SHORTCUT_REPOINT_SCRIPT: &str = "\
           $fresh = $shell.CreateShortcut($temp); \
           $fresh.TargetPath = $executable; \
           $fresh.Arguments = 'app'; \
-          $fresh.Description = 'Hex managed install'; \
+          $fresh.Description = 'Memoria managed install'; \
           $fresh.WorkingDirectory = $working; \
           $fresh.Save(); \
           $fs = [IO.File]::Open($temp, 'Open', 'ReadWrite'); \
@@ -651,7 +651,7 @@ fn add_to_path(folder: &Path) -> Result<()> {
     let vtype = existing.map_or(REG_EXPAND_SZ, |value| value.vtype);
     environment
         .set_raw_value("Path", &RegValue { bytes, vtype })
-        .wrap_err("could not add Hex to PATH")?;
+        .wrap_err("could not add Memoria to PATH")?;
     let name: Vec<u16> = "Environment".encode_utf16().chain([0]).collect();
     // SAFETY: `name` is NUL-terminated and outlives the call; a hung window
     // is skipped after the timeout.
@@ -734,7 +734,7 @@ pub(super) fn activate(
             && is_version_name(name)
             && let Err(error) = fs::remove_dir_all(entry.path())
         {
-            tracing::warn!(%error, path = %entry.path().display(), "could not prune an old Hex version");
+            tracing::warn!(%error, path = %entry.path().display(), "could not prune an old Memoria version");
         }
     }
     Ok(executable)
@@ -774,7 +774,7 @@ fn spawn_restart_watcher(pid: u32, executable: &Path) -> Result<std::process::Ch
     cmd.creation_flags(base_flags | CREATE_BREAKAWAY_FROM_JOB)
         .spawn()
         .or_else(|_| cmd.creation_flags(base_flags).spawn())
-        .wrap_err("could not schedule the updated Hex version")
+        .wrap_err("could not schedule the updated Memoria version")
 }
 
 /// The watcher waits on its own handle to the old process and asks that
@@ -1106,12 +1106,12 @@ mod tests {
             "%LOCALAPPDATA%\\{},0",
             old.strip_prefix(&local).unwrap().display()
         );
-        let managed = folder.join("Hex.lnk");
+        let managed = folder.join("Memoria.lnk");
         let foreign = folder.join("Foreign.lnk");
         let unrelated = folder.join("Unrelated.lnk");
         let stored_icon = create_shortcuts([
-            (&managed, &old, "Hex managed install", "app", &icon),
-            (&foreign, &elsewhere, "Hex managed install", "app", ""),
+            (&managed, &old, "Memoria managed install", "app", &icon),
+            (&foreign, &elsewhere, "Memoria managed install", "app", ""),
             (&unrelated, &elsewhere, "", "", ""),
         ]);
         assert_eq!(
@@ -1169,7 +1169,7 @@ mod tests {
         let staging = support.join("updates");
         let folder = root.join("shortcuts");
         fs::create_dir_all(&folder).unwrap();
-        let managed = folder.join("Hex.lnk");
+        let managed = folder.join("Memoria.lnk");
         let folders = [folder, PathBuf::new(), PathBuf::new()];
 
         // A link the user removed stays removed: the update never creates one.
@@ -1207,7 +1207,7 @@ mod tests {
             [
                 executable.display().to_string(),
                 "app".to_owned(),
-                "Hex managed install".to_owned(),
+                "Memoria managed install".to_owned(),
                 std::env::var("USERPROFILE")
                     .ok()
                     .filter(|v| !v.is_empty())

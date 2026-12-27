@@ -428,7 +428,7 @@ impl WindowsPaster {
                 total = inputs.len(),
                 "Windows rejected synthetic Return input; an elevated window or security software may block it"
             );
-            return Err(eyre!("Windows blocked Hex's Return key"));
+            return Err(eyre!("Windows blocked Memoria's Return key"));
         }
         Ok(true)
     }
@@ -525,7 +525,7 @@ fn wait_for_modifiers(
         if began.elapsed() >= limit && !shortcut_held() {
             tracing::warn!(
                 waited_ms = began.elapsed().as_millis() as u64,
-                "modifiers still read as held with no Hex shortcut down; pasting anyway"
+                "modifiers still read as held with no Memoria shortcut down; pasting anyway"
             );
             return false;
         }

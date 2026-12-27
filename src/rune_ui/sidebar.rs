@@ -541,7 +541,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         // Only a check the person asked for says how it went (#1120); the
         // hourly check alone shows nothing.
         Some(DesktopUpdateStatus::Current) if ui.update_asked => {
-            Some(status_line(tr("Hex is up to date"), c.text_muted))
+            Some(status_line(tr("Memoria is up to date"), c.text_muted))
         }
         Some(DesktopUpdateStatus::Failed) if ui.update_asked => {
             Some(status_line(tr("Couldn't check for updates"), c.text_muted))
@@ -635,9 +635,9 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
             .center_y()
             .child(version)
             .child(
-                line("quit", tr("Quit Hex"), c.text_muted)
+                line("quit", tr("Quit"), c.text_muted)
                     .role("button")
-                    .label(tr("Quit Hex"))
+                    .label(tr("Quit"))
                     .hover(c.hover)
                     .press(c.pressed)
                     .focusable(true)

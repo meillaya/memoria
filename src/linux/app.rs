@@ -252,7 +252,7 @@ impl HostHandle {
         }))
     }
 
-    /// The window's "Quit Hex": drains accepted work, then exits.
+    /// The window's "Quit Memoria": drains accepted work, then exits.
     pub(crate) fn quit(&self) {
         self.0.shutdown.store(true, Ordering::Release);
         self.notify();
@@ -452,16 +452,16 @@ pub(crate) fn run(
     let mut server = linux_service::Server::bind()?;
     // Installs before #579 named the entries hex.desktop.
     if let Err(error) = crate::linux::icons::install() {
-        tracing::warn!(%error, "could not install Hex's icon");
+        tracing::warn!(%error, "could not install Memoria's icon");
     }
     if let Err(error) = crate::linux::portal::tidy_desktop_entries() {
-        tracing::warn!(%error, "could not move Hex's desktop entry");
+        tracing::warn!(%error, "could not move Memoria's desktop entry");
     }
     if let Err(error) = crate::linux::portal::forget_legacy_gnome_shortcuts() {
-        tracing::warn!(%error, "could not remove Hex's old GNOME shortcuts");
+        tracing::warn!(%error, "could not remove Memoria's old GNOME shortcuts");
     }
     if let Err(error) = crate::linux::login_item::tidy() {
-        tracing::warn!(%error, "could not tidy Hex's autostart entry");
+        tracing::warn!(%error, "could not tidy Memoria's autostart entry");
     }
     // Off the main thread: the portal may take a moment to answer.
     let _ = std::thread::Builder::new()
@@ -518,7 +518,7 @@ pub(crate) fn run(
     let tray =
         crate::linux::tray::start(host.clone(), published.clone(), control.clone(), shutdown);
     linux_service::notify("READY=1");
-    tracing::info!(pid = std::process::id(), "Hex instance ready");
+    tracing::info!(pid = std::process::id(), "Memoria instance ready");
 
     let worker = {
         let host = host.clone();
@@ -576,11 +576,11 @@ fn run_window(
     // supervised Hex; any other quits as `hex quit` does, since it can no
     // longer paste and would keep the next session's launch out (#3336).
     if display_connection_lost(&failed) && !linux_service::supervised() {
-        tracing::warn!(%failed, "the desktop session ended; Hex quits");
+        tracing::warn!(%failed, "the desktop session ended; Memoria quits");
         host.quit();
         return;
     }
-    tracing::error!(%failed, "the Hex window failed; Hex keeps running without it");
+    tracing::error!(%failed, "the Memoria window failed; Memoria keeps running without it");
     // `hex window show` and `hex status` say so instead of reporting
     // a window that can no longer open (#979).
     host.window_failed(failed);
@@ -610,7 +610,7 @@ fn panic_reason(panic: &(dyn std::any::Any + Send)) -> String {
 fn window_failure_message(reason: &str) -> String {
     let reason = reason.lines().next().unwrap_or(reason);
     format!(
-        "The Hex window and recording HUD stopped ({reason}). Dictation still works; restart Hex to try again."
+        "The Memoria window and recording HUD stopped ({reason}). Dictation still works; restart Memoria to try again."
     )
 }
 
@@ -751,7 +751,7 @@ impl LinuxDesktopHost {
             Ok((settings, None)) => {
                 // Only the adopted snapshot gains permission to save.
                 if settings != self.settings {
-                    tracing::info!("settings.json changed outside Hex; applying it");
+                    tracing::info!("settings.json changed outside Memoria; applying it");
                 }
                 self.adopt_settings(settings);
             }
@@ -883,7 +883,10 @@ impl LinuxDesktopHost {
             crate::linux::gnome_shortcuts::remove()
         };
         match result {
-            Ok(()) => tracing::info!(written = wanted, "updated Hex's GNOME keyboard shortcuts"),
+            Ok(()) => tracing::info!(
+                written = wanted,
+                "updated Memoria's GNOME keyboard shortcuts"
+            ),
             Err(error) => {
                 self.error = Some(format!(
                     "Could not update GNOME keyboard shortcuts: {error:#}"
@@ -927,7 +930,7 @@ impl LinuxDesktopHost {
                 let _ = std::fs::remove_file(marker);
             }
             if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
-                self.error = Some(format!("Could not restart Hex: {error:#}"));
+                self.error = Some(format!("Could not restart Memoria: {error:#}"));
             }
         }
         // Settings may set up the transformations workspace at any time.
@@ -1452,7 +1455,7 @@ impl LinuxDesktopHost {
                     if action.is_meeting_hold(&error) {
                         return Ok(());
                     }
-                    self.error = Some(format!("Could not restart Hex: {error:#}"));
+                    self.error = Some(format!("Could not restart Memoria: {error:#}"));
                     return Err(error);
                 }
                 // Only an accepted restart relaunches with the window open;
@@ -1691,7 +1694,7 @@ mod tests {
             crate::app_settings::LaunchLoad {
                 settings: host_for_edit(false).settings.clone(),
                 note: Some(crate::app_settings::LaunchNote::Unparseable(
-                    "Hex couldn't read settings.json and started with defaults.".into(),
+                    "Memoria couldn't read settings.json and started with defaults.".into(),
                 )),
             },
         );

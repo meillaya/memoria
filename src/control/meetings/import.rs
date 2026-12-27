@@ -41,7 +41,7 @@ fn selected_model_installed() -> Result<(), String> {
         Ok(())
     } else {
         Err(format!(
-            "{} is not installed; install it in Hex or with `hex model install`",
+            "{} is not installed; install it in Memoria or with `hex model install`",
             model.name
         ))
     }

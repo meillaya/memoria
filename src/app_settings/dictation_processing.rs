@@ -11,6 +11,12 @@ use crate::dictation::vocabulary::{VocabularyEntry, serialize_saved};
 pub struct DictationProcessingSettings {
     pub default_mode: DictationMode,
     pub modes: Vec<DictationMode>,
+    /// Deterministic rules from Memoria: spoken commands, snippets, dictionary
+    /// and whitespace handling. Off by default; older settings load with the
+    /// defaults below.
+    pub rules: TextRules,
+    /// Optional loopback-only local LLM cleanup. Off by default.
+    pub llm_cleanup: LlmCleanupSettings,
 }
 
 impl Default for DictationProcessingSettings {
@@ -21,6 +27,90 @@ impl Default for DictationProcessingSettings {
                 ..Default::default()
             },
             modes: Vec::new(),
+            rules: TextRules::default(),
+            llm_cleanup: LlmCleanupSettings::default(),
+        }
+    }
+}
+
+/// One whole-word dictionary entry: what the transcription says and what it
+/// should become.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct TextRule {
+    pub from: String,
+    pub to: String,
+}
+
+/// One spoken snippet: what the person says and the text to insert.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct TextSnippet {
+    pub say: String,
+    pub insert: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum NewlineMode {
+    #[default]
+    Preserve,
+    Space,
+}
+
+impl NewlineMode {
+    pub const ALL: [Self; 2] = [Self::Preserve, Self::Space];
+}
+
+/// Deterministic text rules for a dictation. The default is off, matching
+/// Hex until the rules are enabled; when enabled, spoken commands, fillers
+/// and the trailing space start on unless turned off.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct TextRules {
+    pub enabled: bool,
+    pub commands: bool,
+    pub fillers: bool,
+    pub trailing_space: bool,
+    pub newlines: NewlineMode,
+    pub dictionary: Vec<TextRule>,
+    pub snippets: Vec<TextSnippet>,
+}
+
+impl Default for TextRules {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            commands: true,
+            fillers: true,
+            trailing_space: true,
+            newlines: NewlineMode::Preserve,
+            dictionary: Vec::new(),
+            snippets: Vec::new(),
+        }
+    }
+}
+
+/// Optional local LLM cleanup through an OpenAI-compatible chat-completions
+/// endpoint. The endpoint is validated as loopback before every request.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct LlmCleanupSettings {
+    pub enabled: bool,
+    pub endpoint: String,
+    pub model: String,
+    pub timeout_ms: u32,
+    pub prompt: String,
+}
+
+impl Default for LlmCleanupSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            endpoint: "http://127.0.0.1:11434/v1/chat/completions".into(),
+            model: "qwen2.5:3b".into(),
+            timeout_ms: 4_000,
+            prompt: String::new(),
         }
     }
 }

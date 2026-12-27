@@ -760,7 +760,7 @@ mod tests {
             .write(
                 &id,
                 ArtifactKind::Still,
-                "Hex Screenshot.png",
+                "Memoria Screenshot.png",
                 b"pixels",
                 true,
             )
@@ -793,7 +793,7 @@ mod tests {
         let id = ArtifactId::generate(ArtifactKind::Recording);
         let path = {
             let slot = store.reserve(&id).unwrap();
-            let path = slot.path("Hex Recording.mp4").unwrap();
+            let path = slot.path("Memoria Recording.mp4").unwrap();
             fs::write(&path, b"partial").unwrap();
             assert!(path.exists());
             path
@@ -809,7 +809,13 @@ mod tests {
         let (store, _) = store("clipboard");
         let id = ArtifactId::generate(ArtifactKind::Still);
         let (file, lease) = store
-            .write(&id, ArtifactKind::Still, "Hex Screenshot.png", b"png", true)
+            .write(
+                &id,
+                ArtifactKind::Still,
+                "Memoria Screenshot.png",
+                b"png",
+                true,
+            )
             .unwrap();
         store.hold_clipboard(lease.clone(), 11);
         let snapshot = ClipboardSnapshot {

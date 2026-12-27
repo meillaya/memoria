@@ -49,6 +49,9 @@ fn every_scene_render_leaves_the_data_folder_untouched() {
         std::env::set_var("XDG_DATA_HOME", home.join(".local/share"));
         std::env::set_var("XDG_CONFIG_HOME", home.join(".config"));
         std::env::set_var("APPDATA", home.join("AppData"));
+        // A host PulseAudio server writes its cookie under XDG_CONFIG_HOME;
+        // point the library at a closed socket so scene fixtures stay pure.
+        std::env::set_var("PULSE_SERVER", "unix:/nonexistent");
     }
     let before = snapshot(&root);
 

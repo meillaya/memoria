@@ -767,7 +767,9 @@ fn recording_stem(now: SystemTime) -> String {
     let of_day = seconds % 86_400;
     let (year, month, day) = civil_from_days(days);
     let (hour, minute, second) = (of_day / 3_600, (of_day % 3_600) / 60, of_day % 60);
-    format!("Hex Recording {year:04}-{month:02}-{day:02} at {hour:02}.{minute:02}.{second:02} UTC")
+    format!(
+        "Memoria Recording {year:04}-{month:02}-{day:02} at {hour:02}.{minute:02}.{second:02} UTC"
+    )
 }
 
 /// Civil UTC date from days since 1970-01-01 (Howard Hinnant's algorithm).

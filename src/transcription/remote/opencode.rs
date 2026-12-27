@@ -1005,7 +1005,7 @@ mod tests {
             Some("high"),
             b"RIFF",
             Some(&image),
-            Some("names: Hex"),
+            Some("names: Memoria"),
             &AtomicBool::new(false),
         )
         .unwrap();
@@ -1033,7 +1033,7 @@ mod tests {
         assert_eq!(body["audio"]["name"], "dictation.wav");
         assert_eq!(body["images"][0]["data"], base64(&image.bytes));
         assert_eq!(body["images"][0]["mime"], "image/jpeg");
-        assert_eq!(body["prompt"], "names: Hex");
+        assert_eq!(body["prompt"], "names: Memoria");
     }
 
     #[test]

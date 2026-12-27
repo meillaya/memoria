@@ -997,7 +997,7 @@ mod tests {
         let root = folder("legacy");
         let legacy_folder = root.join("captures");
         fs::create_dir_all(&legacy_folder).unwrap();
-        let exported = root.join("Hex Screenshot.png");
+        let exported = root.join("Memoria Screenshot.png");
         fs::write(&exported, b"export").unwrap();
         let mut legacy = super::super::CaptureStore::open(legacy_folder.clone());
         let legacy_id = legacy

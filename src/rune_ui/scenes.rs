@@ -1479,9 +1479,9 @@ fn recording_fixture(ui: &mut Ui, caps: platform::Capabilities) {
     ui.settings.screenshots.record_hotkey = None;
     ui.settings.screenshots.folder = Some(
         if caps.os == platform::Os::Windows {
-            r"C:\Videos\Hex"
+            r"C:\Videos\Memoria"
         } else {
-            "/home/demo/Videos/Hex"
+            "/home/demo/Videos/Memoria"
         }
         .into(),
     );

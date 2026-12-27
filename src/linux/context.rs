@@ -6,7 +6,7 @@
 //! the global settings. AT-SPI then finds that window's page address.
 
 use std::collections::HashMap;
-use std::sync::mpsc;
+use std::sync::{Mutex, mpsc};
 use std::time::Duration;
 
 use wayland_client::backend::ObjectId;
@@ -32,6 +32,89 @@ struct FocusedWindow {
     pid: Option<u32>,
     app_id: Option<String>,
     title: Option<String>,
+    /// The X11 window or WM_CLASS for focus identity and terminal detection.
+    class: Option<String>,
+    window_id: Option<u64>,
+}
+
+/// The focused app as the insertion policy sees it: enough to compare focus
+/// across a recording and to classify terminals and per-app overrides.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct FocusedApp {
+    pub app_id: Option<String>,
+    pub application: Option<String>,
+    pub pid: Option<u32>,
+    pub window_id: Option<u64>,
+    pub title: Option<String>,
+}
+
+/// Whether two focus readings are the same window or app. Wayland toplevel
+/// handles are connection-local, so the app id/pid is the stable identity;
+/// X11 has a real window id.
+pub(crate) fn same_focus(left: &FocusedApp, right: &FocusedApp) -> bool {
+    if let (Some(a), Some(b)) = (left.window_id, right.window_id) {
+        return a == b;
+    }
+    if let (Some(a), Some(b)) = (left.app_id.as_deref(), right.app_id.as_deref())
+        && !a.is_empty()
+        && !b.is_empty()
+    {
+        if a.eq_ignore_ascii_case(b) {
+            return true;
+        }
+        return matches!((left.pid, right.pid), (Some(x), Some(y)) if x == y);
+    }
+    if let (Some(a), Some(b)) = (left.application.as_deref(), right.application.as_deref()) {
+        return a.eq_ignore_ascii_case(b);
+    }
+    false
+}
+
+/// Reads the focused app for the insertion policy. Unlike `begin_capture`,
+/// this does no Accessibility walk and never touches a page.
+pub(crate) fn focused_app() -> Option<FocusedApp> {
+    let window = if crate::linux::session::LinuxSession::detect().is_wayland() {
+        wayland_focused_window()
+    } else {
+        x11_focused_window()
+    }?;
+    let desktop_name = window
+        .app_id
+        .as_deref()
+        .and_then(crate::application_catalog::desktop_application_name);
+    let application = desktop_name.or_else(|| fallback_application(&window));
+    Some(FocusedApp {
+        app_id: window.app_id.or(window.class),
+        application,
+        pid: window.pid,
+        window_id: window.window_id,
+        title: window.title,
+    })
+}
+
+/// The focused app at the moment the last recording started, when the
+/// insertion policy's focus guard is on.
+static RECORDING_FOCUS: Mutex<Option<FocusedApp>> = Mutex::new(None);
+
+/// Record the focused app as a recording starts. Nothing is read while the
+/// policy is off, so the default path pays nothing.
+pub(crate) fn capture_recording_focus() {
+    let settings = crate::app_settings::InsertionSettings::current();
+    let focus = if settings.enabled && settings.focus_guard {
+        focused_app()
+    } else {
+        None
+    };
+    *RECORDING_FOCUS
+        .lock()
+        .unwrap_or_else(|error| error.into_inner()) = focus;
+}
+
+fn recorded_focus() -> Option<FocusedApp> {
+    RECORDING_FOCUS
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .clone()
 }
 
 /// The focused window's application, and its page when `read_page` says
@@ -163,9 +246,15 @@ pub(crate) struct PendingContext {
     accessible: Option<mpsc::Receiver<Option<crate::linux::atspi::AccessibleWindow>>>,
     read_page: bool,
     needs_process: bool,
+    start_focus: Option<FocusedApp>,
 }
 
 impl PendingContext {
+    /// The focused app when the recording began, for the focus guard.
+    pub(crate) fn start_focus(&self) -> Option<FocusedApp> {
+        self.start_focus.clone()
+    }
+
     pub(crate) fn finish(self) -> ContextSnapshot {
         let accessible = self.accessible.and_then(|receiver| {
             receiver
@@ -201,7 +290,10 @@ pub(crate) fn begin_capture(read_page: bool) -> PendingContext {
         x11_focused_window()
     };
     let Some(window) = window else {
-        return PendingContext::default();
+        return PendingContext {
+            start_focus: recorded_focus(),
+            ..PendingContext::default()
+        };
     };
     let desktop_name = window
         .app_id
@@ -234,6 +326,7 @@ pub(crate) fn begin_capture(read_page: bool) -> PendingContext {
         accessible,
         read_page,
         needs_process,
+        start_focus: recorded_focus(),
     }
 }
 
@@ -284,7 +377,25 @@ fn x11_focused_window() -> Option<FocusedWindow> {
         pid: property(&connection, window, pid, AtomEnum::CARDINAL.into()),
         app_id: None,
         title: text_property(&connection, window, name, utf8),
+        class: wm_class(&connection, window),
+        window_id: Some(window as u64),
     })
+}
+
+fn wm_class(connection: &impl x11rb::connection::Connection, window: Window) -> Option<String> {
+    let class = intern(connection, b"WM_CLASS")?;
+    let reply = connection
+        .get_property(false, window, class, AtomEnum::STRING, 0, 256)
+        .ok()?
+        .reply()
+        .ok()?;
+    let parts: Vec<&[u8]> = reply.value.split(|byte| *byte == 0).collect();
+    parts
+        .iter()
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| std::str::from_utf8(part).ok())
+        .find(|part| !part.is_empty())
+        .map(str::to_owned)
 }
 
 fn intern(connection: &impl x11rb::connection::Connection, name: &[u8]) -> Option<u32> {
@@ -414,6 +525,8 @@ fn wayland_focused_window() -> Option<FocusedWindow> {
         pid: None,
         app_id: focused.app_id.filter(|app_id| !app_id.is_empty()),
         title: focused.title.filter(|title| !title.is_empty()),
+        class: None,
+        window_id: None,
     })
 }
 
@@ -447,6 +560,7 @@ mod tests {
             accessible: Some(receiver),
             read_page: true,
             needs_process: false,
+            start_focus: None,
         };
         sender
             .send(Some(crate::linux::atspi::AccessibleWindow {
@@ -472,6 +586,7 @@ mod tests {
             accessible: Some(receiver),
             read_page: true,
             needs_process: false,
+            start_focus: None,
         };
         let context = pending.finish();
         assert_eq!(context.application.as_deref(), Some("editor"));

@@ -320,9 +320,9 @@ mod tests {
         ui.settings.screenshots.record_hotkey = None;
         ui.settings.screenshots.folder = Some(
             if caps.os == Os::Windows {
-                r"C:\Videos\Hex"
+                r"C:\Videos\Memoria"
             } else {
-                "/home/demo/Videos/Hex"
+                "/home/demo/Videos/Memoria"
             }
             .into(),
         );

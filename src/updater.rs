@@ -704,7 +704,7 @@ impl Updater {
             _ => return,
         };
         if let Err(error) = crate::desktop::opencode_catalog::open_url(&url) {
-            tracing::warn!(%error, "could not open the Hex download");
+            tracing::warn!(%error, "could not open the Memoria download");
         }
     }
 
@@ -964,7 +964,7 @@ fn check(
             .and_then(|console| platform::stage(&file, console.as_deref(), &version));
             #[cfg(not(target_os = "windows"))]
             let staged = platform::stage(&file, &version);
-            let staged = staged.wrap_err_with(|| format!("could not stage Hex {version}"))?;
+            let staged = staged.wrap_err_with(|| format!("could not stage Memoria {version}"))?;
             // A quit installs the staged update itself (`install_on_quit`)
             // under the same lock, so a release that lands afterwards is
             // discarded instead of replacing the installed one.
@@ -1565,7 +1565,7 @@ mod tests {
             core.restart = Restart::Requested;
             assert!(
                 core.finish_restart(Phase::Staged, None, false),
-                "the quit already installed the update; Hex still quits"
+                "the quit already installed the update; Memoria still quits"
             );
             assert!(matches!(core.restart, Restart::Done(Ok(()))));
             assert!(matches!(core.phase, Phase::Applied));

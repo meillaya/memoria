@@ -1455,7 +1455,7 @@ mod tests {
     fn the_ready_line_names_what_starts_dictation() {
         assert_eq!(
             readiness_message("System default", "Alt", &DesktopShortcuts::Registered, true),
-            "Hex dictation is ready on System default. Hold Alt to dictate; Ctrl-C stops."
+            "Memoria dictation is ready on System default. Hold Alt to dictate; Ctrl-C stops."
         );
         assert_eq!(
             readiness_message(
@@ -1464,7 +1464,7 @@ mod tests {
                 &DesktopShortcuts::Portal(Vec::new()),
                 false
             ),
-            "Hex dictation is ready on Yeti. Hold Alt+Space to dictate; Ctrl-C stops."
+            "Memoria dictation is ready on Yeti. Hold Alt+Space to dictate; Ctrl-C stops."
         );
         let unregistered =
             readiness_message("Yeti", "Alt+Space", &DesktopShortcuts::Unregistered, true);
@@ -2035,7 +2035,7 @@ mod tests {
         let output = DictationOutput::from_settings(&AppSettings::default(), None);
         let mut last_dictation = Some(LastDictation::new("an older dictation".to_string(), false));
         let mut paste = |_: &str, _: InsertPlan| -> Result<InsertResult> {
-            Err(eyre!("clipboard changed while Hex was preserving it"))
+            Err(eyre!("clipboard changed while Memoria was preserving it"))
         };
 
         let result = output.deliver(

@@ -1,5 +1,5 @@
 [Unit]
-Description=Hex background dictation
+Description=Memoria background dictation
 PartOf=graphical-session.target
 After=graphical-session.target
 StartLimitIntervalSec=60

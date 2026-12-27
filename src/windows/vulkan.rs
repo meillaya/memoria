@@ -156,7 +156,7 @@ fn physical_device_count() -> Result<u32, i32> {
     let application = ApplicationInfo {
         s_type: 0, // VK_STRUCTURE_TYPE_APPLICATION_INFO
         p_next: std::ptr::null(),
-        application_name: c"Hex".as_ptr(),
+        application_name: c"Memoria".as_ptr(),
         application_version: 0,
         engine_name: std::ptr::null(),
         engine_version: 0,

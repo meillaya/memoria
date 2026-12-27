@@ -988,7 +988,7 @@ fn the_drag_carries_the_file_and_the_clean_capture_over_the_card() {
     let id = s.cards[0].id;
     let paint = crate::rune_ui::controls::Paint::new(true, 2.0);
     let item = card::drag::item(&s, paint, id, false).unwrap();
-    assert_eq!(item.paths(), [PathBuf::from("/tmp/Hex Screenshot.png")]);
+    assert_eq!(item.paths(), [PathBuf::from("/tmp/Memoria Screenshot.png")]);
     assert!(item.drops_within_app());
 
     // Over the card, whichever button's bounds the drag began in.

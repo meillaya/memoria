@@ -22,9 +22,9 @@ pub fn is_macos_test_build() -> bool {
 #[cfg(target_os = "macos")]
 pub fn app_name() -> &'static str {
     if is_macos_test_build() {
-        "Hex Test"
+        "Memoria Test"
     } else {
-        "Hex"
+        "Memoria"
     }
 }
 
@@ -250,7 +250,7 @@ pub fn pictures_dir() -> PathBuf {
 /// Where Labs › Screenshots saves by default: `<Pictures>/Hex`
 /// (`~/Pictures/Hex` on macOS).
 pub fn screenshots_dir() -> PathBuf {
-    pictures_dir().join("Hex")
+    pictures_dir().join("Memoria")
 }
 
 /// The Windows profile `USERPROFILE` names, when it is not the signed-in
@@ -379,8 +379,8 @@ mod tests {
     #[test]
     fn default_screenshots_folder_lives_under_pictures_hex() {
         let dir = screenshots_dir();
-        assert_eq!(dir, pictures_dir().join("Hex"));
-        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("Hex"));
+        assert_eq!(dir, pictures_dir().join("Memoria"));
+        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("Memoria"));
         assert_ne!(
             dir.file_name().and_then(|n| n.to_str()),
             Some("Desktop"),

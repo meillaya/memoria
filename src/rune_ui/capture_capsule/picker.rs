@@ -1366,7 +1366,7 @@ impl PickerOverlay {
             act,
             PickerRole {
                 kind: PickerKind::Annotate,
-                name: "Hex capture picker",
+                name: "Memoria capture picker",
                 screen_label: crate::desktop::i18n::tr("Full screen · Click to record"),
                 exclude_from_capture: !crate::capture_host::own_windows_recorded(),
                 prewarm: true,
@@ -1762,9 +1762,9 @@ pub(crate) mod tests {
     fn only_the_exact_history_window_id_is_marked_own() {
         let target = |id| scrawl_capture::model::TargetInfo {
             mode: scrawl_capture::model::CaptureMode::Window,
-            app: Some("Hex".into()),
+            app: Some("Memoria".into()),
             bundle_id: Some("anomaly.hex".into()),
-            window_title: Some("Hex screenshot history".into()),
+            window_title: Some("Memoria screenshot history".into()),
             window_id: Some(id),
             display_id: 1,
             frame: scrawl_capture::screens::with_scale([0.0, 0.0, 1140.0, 760.0], 1.0),
@@ -1796,7 +1796,7 @@ pub(crate) mod tests {
         let history = Window {
             id: 9,
             frame: [50.0, 40.0, 600.0, 400.0],
-            label: "Hex — Hex screenshot history".into(),
+            label: "Memoria — Memoria screenshot history".into(),
             own: true,
         };
         let mut state = PickerState::new();

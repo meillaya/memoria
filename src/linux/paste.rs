@@ -302,7 +302,7 @@ const WL_COPY_MISSING: &str =
 
 /// What a Wayland session warns with when only `wtype` could paste and it is
 /// missing: Hex copies each transcript and the person presses Ctrl+V.
-const WTYPE_MISSING: &str = "wtype is not installed, so Hex copies your words and you press Ctrl+V. Install the wtype package to paste automatically.";
+const WTYPE_MISSING: &str = "wtype is not installed, so Memoria copies your words and you press Ctrl+V. Install the wtype package to paste automatically.";
 
 /// What Settings and `hex status` warn with while this Wayland session can't
 /// copy or paste at all, or can't paste on its own.
@@ -452,6 +452,23 @@ impl LinuxPaster {
                     .wrap_err("could not own the Wayland clipboard; install wl-clipboard")
             }
         }
+    }
+
+    /// Types `text` through wtype's virtual keyboard on Wayland. The
+    /// transcript goes over stdin, never through the process arguments.
+    pub(crate) fn type_text(&mut self, text: &str) -> Result<()> {
+        if text.is_empty() {
+            return Ok(());
+        }
+        if !matches!(self.backend, Backend::Wayland(_)) || !wtype_pastes() {
+            return Err(eyre!("typing is only available on Wayland with wtype"));
+        }
+        self.settle.wait();
+        self.continuation.clear();
+        let mut command = Command::new("wtype");
+        command.args(["-d", "0", "-"]);
+        activity::sending(|| run_helper(command, text.as_bytes(), &self.stop, HELPER_TIMEOUT))
+            .wrap_err("could not type the transcript with wtype")
     }
 
     /// Puts `path` on the clipboard as a `text/uri-list` file, so a chat app
@@ -977,7 +994,7 @@ fn wait_for_modifiers(
         if began.elapsed() >= limit && !shortcut_held() {
             tracing::warn!(
                 waited_ms = began.elapsed().as_millis() as u64,
-                "modifiers still read as held with no Hex shortcut down; pasting anyway"
+                "modifiers still read as held with no Memoria shortcut down; pasting anyway"
             );
             return Ok(());
         }
